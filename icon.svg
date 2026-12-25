@@ -10,8 +10,8 @@
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect x="92" y="148" width="328" height="224" rx="26" fill="none" stroke="url(#gold)" stroke-width="22"/>
-  <path d="M104 164 L256 286 L408 164" fill="none" stroke="url(#gold)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="256" cy="286" r="34" fill="url(#gold)"/>
+  <path d="M92 148 L420 148 L420 326 Q420 372 374 372 L138 372 Q92 372 92 326 Z" fill="none" stroke="url(#gold)" stroke-width="30" stroke-linejoin="round"/>
+  <path d="M98 154 L256 286 L414 154" fill="none" stroke="url(#gold)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="286" r="36" fill="url(#gold)"/>
   <path d="M256 270 C248 260, 234 264, 234 276 C234 290, 256 304, 256 304 C256 304, 278 290, 278 276 C278 264, 264 260, 256 270 Z" fill="#1f2430"/>
 </svg>
