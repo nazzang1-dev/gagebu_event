@@ -289,6 +289,7 @@
       </div>
     </div>
     <div class="header-actions">
+      <button type="button" id="btn-pwa-install" class="btn-header hidden" style="border-color:var(--gold); background:rgba(197,155,67,0.28); color:#f8e5b4;">📲 앱 설치</button>
       <button type="button" id="btn-open-guide" class="btn-header">📖 사용가이드</button>
       <button type="button" id="btn-top-lock" class="btn-header">🔓 비밀번호 설정</button>
     </div>
@@ -2056,6 +2057,27 @@
       renderAll();
 
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
+        let _deferredInstallPrompt = null;
+        const installBtn = document.getElementById("btn-pwa-install");
+        window.addEventListener("beforeinstallprompt", (e) => {
+          e.preventDefault();
+          _deferredInstallPrompt = e;
+          if (installBtn) installBtn.classList.remove("hidden");
+        });
+        if (installBtn) {
+          installBtn.addEventListener("click", async () => {
+            if (!_deferredInstallPrompt) return;
+            _deferredInstallPrompt.prompt();
+            try { await _deferredInstallPrompt.userChoice; } catch {}
+            _deferredInstallPrompt = null;
+            installBtn.classList.add("hidden");
+          });
+        }
+        window.addEventListener("appinstalled", () => {
+          _deferredInstallPrompt = null;
+          if (installBtn) installBtn.classList.add("hidden");
+        });
+
         let __swReloading = false;
         navigator.serviceWorker.addEventListener("controllerchange", () => {
           if (__swReloading) return;
