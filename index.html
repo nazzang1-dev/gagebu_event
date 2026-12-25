@@ -647,7 +647,7 @@
             </label>
             <div style="display:flex; gap:6px;">
               <button type="submit" id="pw-save-btn" class="btn-primary">비밀번호 설정</button>
-              <button type="button" id="pw-reset-btn" class="btn-danger hidden">잠금 해제</button>
+              <button type="button" id="pw-reset-btn" class="btn-danger hidden">비밀번호 리셋</button>
             </div>
           </form>
           <div id="pw-settings-msg" style="margin-top:8px; font-size:12.5px;"></div>
@@ -2030,12 +2030,13 @@
         msg.textContent = "비밀번호가 저장되었습니다.";
       });
       document.getElementById("pw-reset-btn").addEventListener("click", async () => {
-        if (!confirm("비밀번호 잠금을 해제할까요?")) return;
+        if (!confirm("비밀번호를 리셋(초기화)하고 잠금을 해제할까요? (저장된 경조사 데이터는 유지됩니다.)")) return;
         localStorage.removeItem(LOCK_KEY);
         dbState.security = {};
         await saveState();
+        document.getElementById("pw-settings-form").reset();
         updateLockUiStatus();
-        document.getElementById("pw-settings-msg").textContent = "비밀번호 잠금이 해제되었습니다.";
+        document.getElementById("pw-settings-msg").textContent = "비밀번호가 리셋되었습니다. 저장된 데이터는 유지되며 새 비밀번호를 설정하거나 잠금 없이 사용할 수 있습니다.";
       });
     }
 
