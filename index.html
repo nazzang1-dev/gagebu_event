@@ -396,16 +396,22 @@
                 </select>
                 <input id="rec-relation" class="hidden" placeholder="새 관계 그룹명 입력" value="친구/지인" style="margin-top:4px;" />
               </div>
-              <label class="form-field">행사 유형
-                <select id="rec-event-type">
+              <div class="form-field">
+                <span style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+                  <span>행사 유형</span>
+                  <button type="button" id="btn-evtype-order" class="btn-secondary btn-sm" style="padding:1px 6px; font-size:11px;">⋮⋮ 순서</button>
+                </span>
+                <select id="rec-event-type-sel">
                   <option value="결혼식">결혼식</option>
                   <option value="장례식">장례식</option>
                   <option value="돌잔치">돌잔치</option>
                   <option value="칠순/팔순">칠순/팔순</option>
                   <option value="개업/승진">개업/승진</option>
                   <option value="기타">기타</option>
+                  <option value="__custom__">✏️ 직접 입력...</option>
                 </select>
-              </label>
+                <input id="rec-event-type" class="hidden" placeholder="새 행사 유형 입력" value="결혼식" style="margin-top:4px;" />
+              </div>
               <label class="form-field">상세 행사명
                 <input id="rec-event-name" placeholder="예: 본인 결혼식, 부친상" />
               </label>
@@ -679,6 +685,18 @@
       </div>
       <p style="margin:0 0 10px; font-size:12px; color:var(--muted);">항목을 드래그하여 놓거나(▲/▼ 버튼) 순서를 조정하면 드롭다운 목록에 즉시 반영됩니다.</p>
       <div id="rel-order-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+    </div>
+  </div>
+
+  <!-- 행사 유형 순서 변경 모달 -->
+  <div id="evtype-order-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content" style="width:min(420px, 100%);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:8px;">
+        <h3 style="margin:0; font-size:16px;">⋮⋮ 행사 유형 순서 변경</h3>
+        <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('evtype-order-modal').classList.add('hidden')">닫기(X)</button>
+      </div>
+      <p style="margin:0 0 10px; font-size:12px; color:var(--muted);">항목을 드래그하여 놓거나(▲/▼ 버튼) 순서를 조정하면 드롭다운 목록에 즉시 반영됩니다.</p>
+      <div id="evtype-order-list" style="display:flex; flex-direction:column; gap:6px;"></div>
     </div>
   </div>
 
@@ -986,6 +1004,7 @@
       document.getElementById("record-form").reset();
       document.getElementById("rec-edit-id").value = "";
       setRelationValue("친구/지인");
+      setEventTypeValue("결혼식");
       document.getElementById("rec-gift-kind").value = "";
       document.getElementById("rec-date").value = getLocalTodayIso();
       document.getElementById("rec-date").disabled = false;
@@ -1048,7 +1067,7 @@
       document.getElementById("rec-edit-id").value = r.id;
       document.getElementById("rec-person").value = r.person || "";
       setRelationValue(r.relation || "친구/지인");
-      document.getElementById("rec-event-type").value = r.event_type || "결혼식";
+      setEventTypeValue(r.event_type || "결혼식");
       document.getElementById("rec-event-name").value = r.event_name || "";
       document.getElementById("rec-gift-kind").value = r.gift_kind || "";
       document.getElementById("rec-amount").value = Number(r.amount || 0) ? Number(r.amount || 0).toLocaleString("ko-KR") : "";
@@ -1474,11 +1493,65 @@
         fl.value = [...fl.options].some((o) => o.value === prev) ? prev : "all";
       }
     }
-    let _dragRelIdx = -1;
-    function renderRelOrderModal() {
-      const list = getOrderedRelations();
-      const box = document.getElementById("rel-order-list");
+    const DEFAULT_EVENT_TYPES = ["결혼식", "장례식", "돌잔치", "칠순/팔순", "개업/승진", "기타"];
+    function getOrderedEventTypes() {
+      const set = new Set();
+      for (const v of dbState.event_type_order || []) {
+        const s = String(v || "").trim();
+        if (s) set.add(s);
+      }
+      for (const v of DEFAULT_EVENT_TYPES) set.add(v);
+      for (const r of dbState.records || []) {
+        const et = String(r.event_type || "").trim();
+        if (et) set.add(et);
+      }
+      for (const e of dbState.my_events || []) {
+        const et = String(e.event_type || "").trim();
+        if (et) set.add(et);
+      }
+      return [...set];
+    }
+    function setEventTypeValue(val) {
+      const v = String(val || "결혼식").trim() || "결혼식";
+      const sel = document.getElementById("rec-event-type-sel");
+      const inp = document.getElementById("rec-event-type");
+      if (!sel || !inp) return;
+      const hasOpt = [...sel.options].some((o) => o.value === v);
+      if (hasOpt) {
+        sel.value = v;
+        inp.value = v;
+        inp.classList.add("hidden");
+      } else {
+        sel.value = "__custom__";
+        inp.value = v;
+        inp.classList.remove("hidden");
+      }
+    }
+    function refreshEventTypeOptions() {
+      const list = getOrderedEventTypes();
+      const sel = document.getElementById("rec-event-type-sel");
+      if (sel) {
+        const prev = sel.value || list[0] || "결혼식";
+        sel.innerHTML = list.map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("") + `<option value="__custom__">✏️ 직접 입력...</option>`;
+        sel.value = [...sel.options].some((o) => o.value === prev) ? prev : (list[0] || "결혼식");
+      }
+      const fl = document.getElementById("filter-type");
+      if (fl) {
+        const prev = fl.value || "all";
+        fl.innerHTML = `<option value="all">행사 전체</option>` + list.map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
+        fl.value = [...fl.options].some((o) => o.value === prev) ? prev : "all";
+      }
+      const meSel = document.getElementById("me-type");
+      if (meSel) {
+        const prev = meSel.value || list[0] || "결혼식";
+        meSel.innerHTML = list.map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
+        meSel.value = [...meSel.options].some((o) => o.value === prev) ? prev : (list[0] || "결혼식");
+      }
+    }
+    function renderSharedOrderList(boxId, list, onCommit) {
+      const box = document.getElementById(boxId);
       if (!box) return;
+      let dragIdx = -1;
       box.innerHTML = list.map((name, idx) => `
         <div class="rel-order-item" draggable="true" data-idx="${idx}" style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; background:var(--surface-soft); border:1px solid var(--border); border-radius:8px; cursor:grab;">
           <span style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:13.5px;">
@@ -1486,45 +1559,64 @@
             <span>${escHtml(name)}</span>
           </span>
           <span style="display:flex; gap:4px;">
-            <button type="button" class="btn-secondary btn-sm" onclick="moveRelationOrder(${idx}, -1)" ${idx === 0 ? "disabled" : ""}>▲</button>
-            <button type="button" class="btn-secondary btn-sm" onclick="moveRelationOrder(${idx}, 1)" ${idx === list.length - 1 ? "disabled" : ""}>▼</button>
+            <button type="button" class="btn-secondary btn-sm btn-mv-up" data-idx="${idx}" ${idx === 0 ? "disabled" : ""}>▲</button>
+            <button type="button" class="btn-secondary btn-sm btn-mv-dn" data-idx="${idx}" ${idx === list.length - 1 ? "disabled" : ""}>▼</button>
           </span>
         </div>
       `).join("");
-      box.querySelectorAll(".rel-order-item").forEach((el) => {
-        el.addEventListener("dragstart", () => {
-          _dragRelIdx = Number(el.dataset.idx);
-          el.style.opacity = "0.5";
+      box.querySelectorAll(".btn-mv-up").forEach((b) => {
+        b.addEventListener("click", () => {
+          const i = Number(b.dataset.idx);
+          if (i <= 0) return;
+          const arr = [...list];
+          [arr[i], arr[i - 1]] = [arr[i - 1], arr[i]];
+          onCommit(arr);
         });
+      });
+      box.querySelectorAll(".btn-mv-dn").forEach((b) => {
+        b.addEventListener("click", () => {
+          const i = Number(b.dataset.idx);
+          if (i >= list.length - 1) return;
+          const arr = [...list];
+          [arr[i], arr[i + 1]] = [arr[i + 1], arr[i]];
+          onCommit(arr);
+        });
+      });
+      box.querySelectorAll(".rel-order-item").forEach((el) => {
+        el.addEventListener("dragstart", () => { dragIdx = Number(el.dataset.idx); el.style.opacity = "0.5"; });
         el.addEventListener("dragend", () => { el.style.opacity = "1"; });
         el.addEventListener("dragover", (e) => { e.preventDefault(); });
-        el.addEventListener("drop", async (e) => {
+        el.addEventListener("drop", (e) => {
           e.preventDefault();
           const toIdx = Number(el.dataset.idx);
-          if (_dragRelIdx < 0 || _dragRelIdx === toIdx) return;
-          const arr = getOrderedRelations();
-          const [moved] = arr.splice(_dragRelIdx, 1);
+          if (dragIdx < 0 || dragIdx === toIdx) return;
+          const arr = [...list];
+          const [moved] = arr.splice(dragIdx, 1);
           arr.splice(toIdx, 0, moved);
-          dbState.relation_order = arr;
-          await saveState();
-          refreshRelationOptions();
-          renderRelOrderModal();
+          onCommit(arr);
         });
       });
     }
-    async function moveRelationOrder(idx, delta) {
-      const arr = getOrderedRelations();
-      const target = idx + delta;
-      if (target < 0 || target >= arr.length) return;
-      [arr[idx], arr[target]] = [arr[target], arr[idx]];
-      dbState.relation_order = arr;
-      await saveState();
-      refreshRelationOptions();
-      renderRelOrderModal();
+    function renderRelOrderModal() {
+      renderSharedOrderList("rel-order-list", getOrderedRelations(), async (arr) => {
+        dbState.relation_order = arr;
+        await saveState();
+        refreshRelationOptions();
+        renderRelOrderModal();
+      });
+    }
+    function renderEvTypeOrderModal() {
+      renderSharedOrderList("evtype-order-list", getOrderedEventTypes(), async (arr) => {
+        dbState.event_type_order = arr;
+        await saveState();
+        refreshEventTypeOptions();
+        renderEvTypeOrderModal();
+      });
     }
 
     function renderAll() {
       refreshRelationOptions();
+      refreshEventTypeOptions();
       renderHome();
       renderLedger();
       renderPeople();
@@ -1565,6 +1657,21 @@
         renderRelOrderModal();
         document.getElementById("rel-order-modal").classList.remove("hidden");
       });
+      document.getElementById("btn-evtype-order").addEventListener("click", () => {
+        renderEvTypeOrderModal();
+        document.getElementById("evtype-order-modal").classList.remove("hidden");
+      });
+      document.getElementById("rec-event-type-sel").addEventListener("change", (e) => {
+        const inp = document.getElementById("rec-event-type");
+        if (e.target.value === "__custom__") {
+          inp.value = "";
+          inp.classList.remove("hidden");
+          inp.focus();
+        } else {
+          inp.value = e.target.value;
+          inp.classList.add("hidden");
+        }
+      });
 
       document.getElementById("rec-relation-sel").addEventListener("change", (e) => {
         const inp = document.getElementById("rec-relation");
@@ -1592,7 +1699,7 @@
           direction: dir,
           person,
           relation: (document.getElementById("rec-relation-sel").value === "__custom__" ? document.getElementById("rec-relation").value : document.getElementById("rec-relation-sel").value).trim() || "기타",
-          event_type: document.getElementById("rec-event-type").value,
+          event_type: (document.getElementById("rec-event-type-sel").value === "__custom__" ? document.getElementById("rec-event-type").value : document.getElementById("rec-event-type-sel").value).trim() || "기타",
           event_name: document.getElementById("rec-event-name").value.trim(),
           gift_kind: giftKind,
           amount,
@@ -1840,7 +1947,7 @@
           const parsed = JSON.parse(await f.text());
           const msgEl = document.getElementById("backup-msg");
           if (Array.isArray(parsed.records)) {
-            dbState = { version: 1, records: parsed.records, my_events: parsed.my_events || [], relation_order: parsed.relation_order || [], security: parsed.security || {} };
+            dbState = { version: 1, records: parsed.records, my_events: parsed.my_events || [], relation_order: parsed.relation_order || [], event_type_order: parsed.event_type_order || [], security: parsed.security || {} };
             await saveState();
             renderAll();
             msgEl.textContent = `경조사 비서 백업 복원 완료 (${dbState.records.length}건)`;
