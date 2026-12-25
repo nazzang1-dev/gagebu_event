@@ -243,8 +243,11 @@
       .sidebar { display: none; }
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .form-grid { grid-template-columns: minmax(0, 1fr) !important; }
+      #record-form .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px; }
       .form-field { min-width: 0; max-width: 100%; grid-column: auto !important; }
-      .form-grid input, .form-grid select, .form-grid textarea { width: 100%; min-width: 0; max-width: 100%; }
+      #record-form .form-field-full { grid-column: 1 / -1 !important; }
+      .form-grid input, .form-grid select, .form-grid textarea { width: 100%; min-width: 0; max-width: 100%; font-size: 13px; padding: 7px 8px; }
+      #btn-rel-order, #btn-evtype-order { white-space: nowrap; flex-shrink: 0; font-size: 10.5px !important; padding: 1px 5px !important; }
       #me-select, #filter-search, #people-search, #xlsx-upload-input, #json-import-input { width: 100%; min-width: 0 !important; max-width: 100% !important; }
       .bar-row { grid-template-columns: 80px 1fr 95px; font-size: 11.5px; }
       #mobile-bottom-nav {
@@ -262,7 +265,6 @@
       .mnav-ico { font-size: 16px; }
     }
     @media (max-width: 520px) {
-      .form-grid { grid-template-columns: 1fr; }
       .top-header { padding: 10px 12px; }
       .brand-title { font-size: 15px; }
     }
@@ -427,7 +429,7 @@
                   <option value="축하화환">🌸 축하화환</option>
                 </select>
               </label>
-              <div class="form-field">
+              <div class="form-field form-field-full">
                 <span>금액 (원)</span>
                 <input id="rec-amount" type="text" inputmode="numeric" placeholder="100,000 (화환은 0원 가능)" style="text-align:right;" />
                 <div class="amt-chips">
@@ -453,7 +455,7 @@
               <label id="rec-my-event-wrap" class="form-field hidden">내 행사 방명록 연결
                 <select id="rec-my-event"></select>
               </label>
-              <label class="form-field" style="grid-column: span 2;">메모 (연락처 · 특이사항)
+              <label class="form-field form-field-full" style="grid-column: span 2;">메모 (연락처 · 특이사항)
                 <input id="rec-memo" placeholder="예: 대학 동기, 답례품 발송 완료 등" />
               </label>
               <div class="form-field" style="flex-direction:row; align-items:center; gap:8px;">
@@ -461,7 +463,7 @@
                   <input id="rec-thanked" type="checkbox" /> 답례 완료
                 </label>
               </div>
-              <div style="display:flex; gap:6px; justify-content:flex-end;">
+              <div class="form-field-full" style="display:flex; gap:6px; justify-content:flex-end;">
                 <button type="button" id="rec-cancel-edit" class="btn-secondary hidden">취소</button>
                 <button type="submit" id="rec-submit-btn" class="btn-primary">내역 저장</button>
               </div>
