@@ -1,7 +1,7 @@
 {
   "id": "/gagebu_event/",
-  "name": "경조사 비서 — 축의금·조의금 스마트 장부",
-  "short_name": "경조사 비서",
+  "name": "똑똑 경조사 비서 — 축의금·조의금 스마트 장부",
+  "short_name": "똑똑 경조사 비서",
   "description": "식장 가기 10초 전 인물 조회 · 내 행사 방명록 · 무서버 개인용 경조사 장부",
   "start_url": "./index.html",
   "scope": "./",

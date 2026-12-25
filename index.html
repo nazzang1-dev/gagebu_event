@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>경조사 비서 — 축의금·조의금 스마트 장부</title>
+  <title>똑똑 경조사 비서 — 축의금·조의금 스마트 장부</title>
   <style>
     :root {
       --bg: #faf8f5;
@@ -268,7 +268,7 @@
   <div id="lock-screen" class="lock-screen hidden">
     <div class="lock-card">
       <div style="font-size:34px; margin-bottom:6px;">🔐</div>
-      <h2 style="margin:0 0 6px; color:var(--charcoal);">경조사 비서 잠금</h2>
+      <h2 style="margin:0 0 6px; color:var(--charcoal);">똑똑 경조사 비서 잠금</h2>
       <p style="margin:0 0 14px; color:var(--muted); font-size:13px;">개인 경조사 장부 보호를 위해 비밀번호를 입력하세요.</p>
       <form id="lock-unlock-form" style="display:flex; flex-direction:column; gap:10px;">
         <input id="lock-unlock-input" type="password" placeholder="비밀번호 입력" required />
@@ -283,7 +283,7 @@
       <div class="brand-logo">💌</div>
       <div>
         <h1 class="brand-title">
-          경조사 비서
+          똑똑 경조사 비서
           <span class="badge-edition">단독형 · 무서버 · <span id="app-ver-label">v1.0</span></span>
         </h1>
       </div>
@@ -296,7 +296,7 @@
 
   <div class="app-shell">
     <aside class="sidebar" aria-label="주 메뉴">
-      <div class="side-group-title">경조사 비서</div>
+      <div class="side-group-title">경조사 메뉴</div>
       <button type="button" class="side-btn active" data-view="home">🔍 빠른 조회 · 홈</button>
       <button type="button" class="side-btn" data-view="ledger">✍️ 내역 등록 · 장부</button>
       <button type="button" class="side-btn" data-view="people">👥 인물별 주고받은 비교</button>
@@ -621,7 +621,7 @@
         <div class="card" style="margin-top:14px;">
           <div class="card-title">💾 데이터 백업 · 복원 (JSON)</div>
           <p style="margin:0 0 10px; font-size:12.5px; color:var(--muted);">
-            경조사 비서 백업(.json)뿐만 아니라 <strong>내맘대로 전문가계부(일반·Pro) JSON 백업 파일</strong>에서도 경조사 내역을 자동으로 추출해 가져올 수 있습니다.
+            똑똑 경조사 비서 백업(.json)뿐만 아니라 <strong>내맘대로 전문가계부(일반·Pro) JSON 백업 파일</strong>에서도 경조사 내역을 자동으로 추출해 가져올 수 있습니다.
           </p>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <button type="button" id="btn-json-export" class="btn-primary">전체 백업 파일 저장(.json)</button>
@@ -704,7 +704,7 @@
   <div id="guide-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-content">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:8px;">
-        <h3 style="margin:0; font-size:16px;">📖 경조사 비서 핵심 사용가이드</h3>
+        <h3 style="margin:0; font-size:16px;">📖 똑똑 경조사 비서 핵심 사용가이드</h3>
         <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('guide-modal').classList.add('hidden')">닫기(X)</button>
       </div>
       <ol style="padding-left:18px; line-height:1.7; font-size:13.5px; margin:0;">
@@ -1302,7 +1302,7 @@
       const nCell = (ref, num, s) => `<c r="${ref}" s="${s}"><v>${num}</v></c>`;
       const eCell = (ref, s) => `<c r="${ref}" s="${s}"/>`;
       const rowsXml = [];
-      rowsXml.push(`<row r="1" ht="28" customHeight="1">${sCell("A1","경조사 비서 · 일괄 업로드 양식",1)}${cols.slice(1).map((c)=>eCell(c+"1",1)).join("")}</row>`);
+      rowsXml.push(`<row r="1" ht="28" customHeight="1">${sCell("A1","똑똑 경조사 비서 · 일괄 업로드 양식",1)}${cols.slice(1).map((c)=>eCell(c+"1",1)).join("")}</row>`);
       const hdrs = ["구분","사람 이름","관계","행사 유형","상세 행사","금액","날짜","시기메모","메모"];
       rowsXml.push(`<row r="2" ht="24" customHeight="1">${hdrs.map((h,i)=>sCell(cols[i]+"2",h,2)).join("")}</row>`);
       const samples = [
@@ -1776,7 +1776,7 @@
         const bytes = buildEventXlsxTemplateBytes();
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-        a.download = "경조사비서_일괄업로드_양식.xlsx";
+        a.download = "똑똑경조사비서_일괄업로드_양식.xlsx";
         a.click();
       });
 
@@ -1859,7 +1859,7 @@
         const blob = new Blob([JSON.stringify(dbState, null, 2)], { type: "application/json" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = `경조사비서_백업_${getLocalTodayIso()}.json`;
+        a.download = `똑똑경조사비서_백업_${getLocalTodayIso()}.json`;
         a.click();
       });
     function extractPersonFromLedgerMemo(memo, fallback) {
@@ -1950,7 +1950,7 @@
             dbState = { version: 1, records: parsed.records, my_events: parsed.my_events || [], relation_order: parsed.relation_order || [], event_type_order: parsed.event_type_order || [], security: parsed.security || {} };
             await saveState();
             renderAll();
-            msgEl.textContent = `경조사 비서 백업 복원 완료 (${dbState.records.length}건)`;
+            msgEl.textContent = `똑똑 경조사 비서 백업 복원 완료 (${dbState.records.length}건)`;
             return;
           }
           const st = parsed?.state || parsed;
@@ -1974,7 +1974,7 @@
             msgEl.textContent = `가계부 백업 가져오기 완료: ${added}건 추가` + (skipped > 0 ? ` (중복 ${skipped}건 제외)` : "");
             return;
           }
-          throw new Error("올바른 경조사 비서 또는 전문가계부 백업 파일이 아닙니다.");
+          throw new Error("올바른 똑똑 경조사 비서 또는 전문가계부 백업 파일이 아닙니다.");
         } catch (err) {
           alert(err.message);
         }
