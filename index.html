@@ -380,17 +380,19 @@
               <label class="form-field">사람 이름 *
                 <input id="rec-person" required placeholder="예: 홍길동" />
               </label>
-              <label class="form-field">관계 그룹 (선택·직접입력)
-                <input id="rec-relation" list="relation-datalist" placeholder="선택 또는 직접 입력" value="친구/지인" />
-                <datalist id="relation-datalist">
-                  <option value="친구/지인"></option>
-                  <option value="직장/동료"></option>
-                  <option value="가족/친척"></option>
-                  <option value="거래처/비즈니스"></option>
-                  <option value="모임/동호회"></option>
-                  <option value="기타"></option>
-                </datalist>
-              </label>
+              <div class="form-field">
+                <span>관계 그룹</span>
+                <select id="rec-relation-sel">
+                  <option value="친구/지인">친구/지인</option>
+                  <option value="직장/동료">직장/동료</option>
+                  <option value="가족/친척">가족/친척</option>
+                  <option value="거래처/비즈니스">거래처/비즈니스</option>
+                  <option value="모임/동호회">모임/동호회</option>
+                  <option value="기타">기타</option>
+                  <option value="__custom__">✏️ 직접 입력...</option>
+                </select>
+                <input id="rec-relation" class="hidden" placeholder="새 관계 그룹명 입력" value="친구/지인" style="margin-top:4px;" />
+              </div>
               <label class="form-field">행사 유형
                 <select id="rec-event-type">
                   <option value="결혼식">결혼식</option>
@@ -937,10 +939,26 @@
     function setQuickAmount(amt) {
       document.getElementById("rec-amount").value = Number(amt).toLocaleString("ko-KR");
     }
+    function setRelationValue(val) {
+      const v = String(val || "친구/지인").trim() || "친구/지인";
+      const sel = document.getElementById("rec-relation-sel");
+      const inp = document.getElementById("rec-relation");
+      if (!sel || !inp) return;
+      const hasOpt = [...sel.options].some((o) => o.value === v);
+      if (hasOpt) {
+        sel.value = v;
+        inp.value = v;
+        inp.classList.add("hidden");
+      } else {
+        sel.value = "__custom__";
+        inp.value = v;
+        inp.classList.remove("hidden");
+      }
+    }
     function quickAddForPerson(person, relation) {
       switchView("ledger");
       document.getElementById("rec-person").value = person;
-      if (relation) document.getElementById("rec-relation").value = relation;
+      if (relation) setRelationValue(relation);
       document.getElementById("rec-amount").focus();
     }
     function refreshMyEventSelect() {
@@ -952,7 +970,7 @@
     function resetRecordForm() {
       document.getElementById("record-form").reset();
       document.getElementById("rec-edit-id").value = "";
-      document.getElementById("rec-relation").value = "친구/지인";
+      setRelationValue("친구/지인");
       document.getElementById("rec-gift-kind").value = "";
       document.getElementById("rec-date").value = getLocalTodayIso();
       document.getElementById("rec-date").disabled = false;
@@ -1014,7 +1032,7 @@
       setFormDirection(r.direction === "received" ? "received" : "sent");
       document.getElementById("rec-edit-id").value = r.id;
       document.getElementById("rec-person").value = r.person || "";
-      document.getElementById("rec-relation").value = r.relation || "친구/지인";
+      setRelationValue(r.relation || "친구/지인");
       document.getElementById("rec-event-type").value = r.event_type || "결혼식";
       document.getElementById("rec-event-name").value = r.event_name || "";
       document.getElementById("rec-gift-kind").value = r.gift_kind || "";
@@ -1419,8 +1437,12 @@
         const rel = String(r.relation || "").trim();
         if (rel) set.add(rel);
       }
-      const dl = document.getElementById("relation-datalist");
-      if (dl) dl.innerHTML = [...set].map((v) => `<option value="${escHtml(v)}"></option>`).join("");
+      const sel = document.getElementById("rec-relation-sel");
+      if (sel) {
+        const prev = sel.value || "친구/지인";
+        sel.innerHTML = [...set].map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("") + `<option value="__custom__">✏️ 직접 입력...</option>`;
+        sel.value = [...sel.options].some((o) => o.value === prev) ? prev : "친구/지인";
+      }
       const fl = document.getElementById("filter-rel");
       if (fl) {
         const prev = fl.value || "all";
@@ -1467,6 +1489,18 @@
       });
       document.getElementById("rec-cancel-edit").addEventListener("click", resetRecordForm);
 
+      document.getElementById("rec-relation-sel").addEventListener("change", (e) => {
+        const inp = document.getElementById("rec-relation");
+        if (e.target.value === "__custom__") {
+          inp.value = "";
+          inp.classList.remove("hidden");
+          inp.focus();
+        } else {
+          inp.value = e.target.value;
+          inp.classList.add("hidden");
+        }
+      });
+
       document.getElementById("record-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const editId = document.getElementById("rec-edit-id").value;
@@ -1480,7 +1514,7 @@
           id: editId || newId("ev"),
           direction: dir,
           person,
-          relation: document.getElementById("rec-relation").value.trim() || "기타",
+          relation: (document.getElementById("rec-relation-sel").value === "__custom__" ? document.getElementById("rec-relation").value : document.getElementById("rec-relation-sel").value).trim() || "기타",
           event_type: document.getElementById("rec-event-type").value,
           event_name: document.getElementById("rec-event-name").value.trim(),
           gift_kind: giftKind,
