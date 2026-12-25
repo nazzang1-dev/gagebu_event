@@ -246,7 +246,8 @@
       #record-form .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px; }
       .form-field { min-width: 0; max-width: 100%; grid-column: auto !important; }
       #record-form .form-field-full { grid-column: 1 / -1 !important; }
-      .form-grid input, .form-grid select, .form-grid textarea { width: 100%; min-width: 0; max-width: 100%; font-size: 13px; padding: 7px 8px; }
+      .form-grid input:not([type="checkbox"]), .form-grid select, .form-grid textarea { width: 100%; min-width: 0; max-width: 100%; font-size: 13px; padding: 7px 8px; }
+      .form-grid input[type="checkbox"] { width: auto !important; flex-shrink: 0; margin: 0; }
       #btn-rel-order, #btn-evtype-order { white-space: nowrap; flex-shrink: 0; font-size: 10.5px !important; padding: 1px 5px !important; }
       #me-select, #filter-search, #people-search, #xlsx-upload-input, #json-import-input { width: 100%; min-width: 0 !important; max-width: 100% !important; }
       .bar-row { grid-template-columns: 80px 1fr 95px; font-size: 11.5px; }
@@ -445,8 +446,8 @@
                 <input id="rec-date" type="date" />
               </label>
               <div class="form-field">
-                <label style="display:flex; align-items:center; gap:6px; cursor:pointer; padding-top:4px;">
-                  <input id="rec-date-unknown" type="checkbox" /> 날짜 미상(과거)
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer; padding-top:4px; white-space:nowrap;">
+                  <input id="rec-date-unknown" type="checkbox" /> <span>날짜 미상(과거)</span>
                 </label>
                 <div id="rec-period-wrap" class="hidden" style="margin-top:4px;">
                   <input id="rec-period-note" placeholder="시기 메모 (예: 2021년경)" style="width:100%;" />
