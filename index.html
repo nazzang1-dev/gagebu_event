@@ -712,6 +712,16 @@
         <li><strong>과거 내역 한 번에 올리기</strong>: <code>엑셀 · 백업 · 잠금</code> 탭에서 전용 엑셀 양식을 내려받아 작성 후 업로드하면 수백 건도 1초 만에 등록됩니다.</li>
         <li><strong>내 행사 방명록 정산</strong>: 결혼식·돌잔치·상가를 <code>내 행사</code>에 추가하고 받은 내역을 연결하면 총 모금액과 미답례 인원을 자동 집계합니다.</li>
         <li><strong>100% 개인 기기 저장</strong>: 서버로 전송되지 않고 내 PC/스마트폰 내부(IndexedDB)에만 안전하게 저장되므로, 기기 변경 시 <code>백업 파일 저장(.json)</code>을 활용해 주세요.</li>
+        <li><strong>전문가계부 JSON 백업 연동</strong>:
+          <ul style="margin:4px 0 0; padding-left:16px; line-height:1.6;">
+            <li><strong>가계부에서 백업</strong>: 기존 <code>내맘대로 전문가계부</code>(일반·Pro)의 <code>백업 · 복원</code> 메뉴에서 <code>.json</code> 백업 파일을 저장합니다.</li>
+            <li><strong>비서에서 가져오기</strong>: <code>엑셀 · 백업 · 잠금</code> 탭 → <code>백업 복원 · 가계부 가져오기</code>에서 해당 <code>.json</code> 파일을 선택해 실행합니다.</li>
+            <li><strong>자동 추출 및 병합</strong>: 가계부 거래 중 대항목에 <code>경조</code>가 포함된 내역(예: <code>경조사</code>)을 자동으로 찾아 이름·관계·행사 유형·금액·날짜로 변환하며, 기존 비서 데이터는 유지하고 중복을 제외한 신규 내역만 추가됩니다.</li>
+          </ul>
+          <div style="margin-top:6px; padding:6px 9px; background:var(--surface-soft); border-left:3px solid var(--gold); border-radius:6px; font-size:12px; color:var(--charcoal-2);">
+            ※ 참고: 가계부에서 경조사 지출을 <code>경조사</code>가 아닌 다른 대항목(예: <code>생활비</code>, <code>기타</code>)으로 입력해 둔 경우에는 자동 추출 대상에서 제외됩니다.
+          </div>
+        </li>
       </ol>
     </div>
   </div>
