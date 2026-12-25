@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1f2430" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>경조사 비서 — 축의금·조의금 스마트 장부</title>
+  <style>
+    :root {
+      --bg: #faf8f5;
+      --surface: #ffffff;
+      --surface-soft: #f5f1ea;
+      --charcoal: #1f2430;
+      --charcoal-2: #2c3344;
+      --gold: #c59b43;
+      --gold-dark: #9a7424;
+      --gold-soft: #fbf5e6;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e6dfd3;
+      --sent: #b91c1c;
+      --sent-soft: #fef2f2;
+      --recv: #0f766e;
+      --recv-soft: #f0fdfa;
+      --pos: #15803d;
+      --neg: #b91c1c;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(31, 36, 48, 0.06);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    body.app-locked .app-shell,
+    body.app-locked #mobile-bottom-nav { display: none !important; }
+    .hidden { display: none !important; }
+
+    /* Header */
+    .top-header {
+      background: linear-gradient(135deg, #1f2430 0%, #2d3548 100%);
+      color: #fff;
+      padding: 12px 18px;
+      border-bottom: 3px solid var(--gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      position: sticky; top: 0; z-index: 40;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.12);
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #d4af57, #a47c27);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.25); flex-shrink: 0;
+    }
+    .brand-title { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .badge-edition {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      background: rgba(197, 155, 67, 0.2); border: 1px solid rgba(197, 155, 67, 0.6);
+      color: #f3d792; font-size: 11px; font-weight: 700;
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn-header {
+      border: 1px solid rgba(255,255,255,0.24); background: rgba(255,255,255,0.08);
+      color: #fff; padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: 0.15s;
+    }
+    .btn-header:hover { background: rgba(255,255,255,0.18); }
+
+    /* Layout */
+    .app-shell {
+      max-width: 1260px; margin: 0 auto; padding: 16px;
+      display: grid; grid-template-columns: 220px 1fr; gap: 16px;
+      align-items: start;
+    }
+    .sidebar {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px; box-shadow: var(--shadow);
+      position: sticky; top: 76px;
+    }
+    .side-group-title {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      padding: 6px 10px 4px; letter-spacing: 0.04em;
+    }
+    .side-btn {
+      width: 100%; text-align: left; border: none; background: transparent;
+      padding: 10px 12px; border-radius: 9px; font-size: 13.5px; font-weight: 600;
+      color: var(--text); cursor: pointer; display: flex; align-items: center; gap: 8px;
+      transition: 0.15s; margin-bottom: 2px;
+    }
+    .side-btn:hover { background: var(--surface-soft); }
+    .side-btn.active {
+      background: linear-gradient(135deg, #1f2430, #2e374b);
+      color: #f8e5b4; box-shadow: 0 2px 6px rgba(31,36,48,0.18);
+    }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+    }
+    .card-title {
+      margin: 0 0 12px; font-size: 16px; font-weight: 800; color: var(--charcoal);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+
+    /* Buttons & Inputs */
+    button { font-family: inherit; }
+    .btn-primary {
+      background: linear-gradient(135deg, #1f2430, #31394d);
+      color: #f7e4b3; border: 1px solid #1f2430; padding: 8px 14px;
+      border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-gold {
+      background: linear-gradient(135deg, #c59b43, #a87f2b);
+      color: #fff; border: none; padding: 8px 14px;
+      border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .btn-gold:hover { filter: brightness(1.06); }
+    .btn-secondary {
+      background: var(--surface-soft); color: var(--charcoal);
+      border: 1px solid var(--border); padding: 7px 12px;
+      border-radius: 8px; font-weight: 600; font-size: 12.5px; cursor: pointer;
+    }
+    .btn-secondary:hover { background: #ebe4d8; }
+    .btn-danger {
+      background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca;
+      padding: 6px 10px; border-radius: 7px; font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .btn-sm { padding: 4px 8px; font-size: 12px; border-radius: 6px; }
+    input, select, textarea {
+      font-family: inherit; font-size: 13px;
+      border: 1px solid #d6cec0; border-radius: 8px;
+      padding: 8px 10px; background: #fff; color: var(--text);
+      outline: none; transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(197,155,67,0.18); }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+    }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow);
+      border-top: 3px solid var(--gold);
+    }
+    .kpi-card.kpi-sent { border-top-color: var(--sent); }
+    .kpi-card.kpi-recv { border-top-color: var(--recv); }
+    .kpi-card.kpi-diff { border-top-color: var(--charcoal); }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    .kpi-val { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+    /* Quick Lookup Hero */
+    .hero-lookup {
+      background: linear-gradient(135deg, #fffdf8 0%, #f8f2e4 100%);
+      border: 1.5px solid #dec99a; border-radius: var(--radius); padding: 16px;
+    }
+    .lookup-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .lookup-bar input { flex: 1; min-width: 210px; font-size: 15px; padding: 10px 14px; border: 1.5px solid #c59b43; }
+    .lookup-result-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; }
+    .person-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .person-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .person-name { font-size: 15px; font-weight: 800; color: var(--charcoal); }
+    .tag {
+      display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: var(--surface-soft); color: var(--charcoal); border: 1px solid var(--border);
+    }
+    .tag-sent { background: var(--sent-soft); color: var(--sent); border-color: #fecaca; }
+    .tag-recv { background: var(--recv-soft); color: var(--recv); border-color: #99f6e4; }
+    .tag-thanked { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+
+    /* Form Grid */
+    .form-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: end;
+    }
+    .form-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--charcoal-2); }
+    .dir-switch { display: inline-flex; background: var(--surface-soft); padding: 3px; border-radius: 9px; border: 1px solid var(--border); gap: 3px; }
+    .dir-btn {
+      border: none; background: transparent; padding: 6px 14px; border-radius: 7px;
+      font-size: 13px; font-weight: 700; cursor: pointer; color: var(--muted);
+    }
+    .dir-btn.active-sent { background: var(--sent); color: #fff; }
+    .dir-btn.active-recv { background: var(--recv); color: #fff; }
+    .amt-chips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+    .amt-chip {
+      border: 1px solid var(--border); background: var(--surface-soft); color: var(--charcoal);
+      padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .amt-chip:hover { background: var(--gold-soft); border-color: var(--gold); }
+
+    /* Tables */
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: var(--surface-soft); font-weight: 700; color: var(--charcoal-2); font-size: 12px; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr:hover td { background: #fcfaf6; }
+
+    /* Bar chart */
+    .bar-row { display: grid; grid-template-columns: 110px 1fr 120px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 12.5px; }
+    .bar-track { height: 18px; background: var(--surface-soft); border-radius: 999px; overflow: hidden; display: flex; }
+    .bar-sent { background: #dc2626; height: 100%; }
+    .bar-recv { background: #0d9488; height: 100%; }
+
+    /* Modals & Lock */
+    .modal {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: flex; align-items: center; justify-content: center; z-index: 100; padding: 14px;
+    }
+    .modal-content {
+      background: var(--surface); border-radius: 14px; padding: 18px;
+      width: min(560px, 100%); max-height: 90vh; overflow-y: auto;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25); border: 1px solid var(--border);
+    }
+    .lock-screen {
+      position: fixed; inset: 0; background: linear-gradient(135deg, #1f2430, #2c3344);
+      display: flex; align-items: center; justify-content: center; z-index: 200; padding: 16px;
+    }
+    .lock-card {
+      background: #fff; border-radius: 16px; padding: 24px; width: min(380px, 100%);
+      text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+
+    /* Mobile Bottom Nav */
+    #mobile-bottom-nav { display: none; }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; padding: 10px 10px 76px; }
+      .sidebar { display: none; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bar-row { grid-template-columns: 80px 1fr 95px; font-size: 11.5px; }
+      #mobile-bottom-nav {
+        display: grid; grid-template-columns: repeat(5, 1fr);
+        position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+        background: var(--charcoal); border-top: 2px solid var(--gold);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      .mnav-btn {
+        border: none; background: transparent; color: #cbd5e1;
+        padding: 8px 4px; font-size: 11px; font-weight: 600;
+        display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+      }
+      .mnav-btn.active { color: #f5d88c; font-weight: 800; }
+      .mnav-ico { font-size: 16px; }
+    }
+    @media (max-width: 520px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .top-header { padding: 10px 12px; }
+      .brand-title { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="lock-screen" class="lock-screen hidden">
+    <div class="lock-card">
+      <div style="font-size:34px; margin-bottom:6px;">🔐</div>
+      <h2 style="margin:0 0 6px; color:var(--charcoal);">경조사 비서 잠금</h2>
+      <p style="margin:0 0 14px; color:var(--muted); font-size:13px;">개인 경조사 장부 보호를 위해 비밀번호를 입력하세요.</p>
+      <form id="lock-unlock-form" style="display:flex; flex-direction:column; gap:10px;">
+        <input id="lock-unlock-input" type="password" placeholder="비밀번호 입력" required />
+        <button type="submit" class="btn-primary" style="padding:10px;">잠금 해제</button>
+        <div id="lock-unlock-msg" style="color:var(--sent); font-size:12px; min-height:16px;"></div>
+      </form>
+    </div>
+  </div>
+
+  <header class="top-header">
+    <div class="brand-wrap">
+      <div class="brand-logo">💌</div>
+      <div>
+        <h1 class="brand-title">
+          경조사 비서
+          <span class="badge-edition">단독형 · 무서버 · <span id="app-ver-label">v1.0</span></span>
+        </h1>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="btn-open-guide" class="btn-header">📖 사용가이드</button>
+      <button type="button" id="btn-top-lock" class="btn-header">🔓 비밀번호 설정</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="주 메뉴">
+      <div class="side-group-title">경조사 비서</div>
+      <button type="button" class="side-btn active" data-view="home">🔍 빠른 조회 · 홈</button>
+      <button type="button" class="side-btn" data-view="ledger">✍️ 내역 등록 · 장부</button>
+      <button type="button" class="side-btn" data-view="people">👥 인물별 주고받은 비교</button>
+      <button type="button" class="side-btn" data-view="my-events">🎊 내 행사 방명록 · 정산</button>
+      <button type="button" class="side-btn" data-view="stats">📊 관계 · 행사별 통계</button>
+      <div class="side-group-title" style="margin-top:8px;">데이터 · 보안</div>
+      <button type="button" class="side-btn" data-view="backup">📁 엑셀 · 백업 · 잠금</button>
+    </aside>
+
+    <main class="main-area">
+      <!-- 1. 빠른 조회 · 홈 -->
+      <section id="view-home" class="view-panel">
+        <div class="hero-lookup">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <div>
+              <strong style="font-size:15px; color:var(--charcoal);">⚡ 식장 가기 10초 전 — 빠른 인물 조회</strong>
+              <div style="font-size:12px; color:var(--muted);">이름(초성 가능: 예 <code>ㅎㄱㄷ</code>)을 입력하면 과거에 주고받은 금액과 차액을 바로 확인합니다.</div>
+            </div>
+            <button type="button" id="btn-home-quick-add" class="btn-gold">+ 바로 내역 등록</button>
+          </div>
+          <div class="lookup-bar">
+            <input id="home-search-input" type="search" placeholder="예: 홍길동, 김철수, ㅎㄱㄷ ..." autocomplete="off" />
+            <button type="button" id="home-search-clear" class="btn-secondary">초기화</button>
+          </div>
+          <div id="home-lookup-results" class="lookup-result-grid"></div>
+        </div>
+
+        <div class="kpi-grid" style="margin-top:14px;">
+          <div class="kpi-card kpi-sent">
+            <div class="kpi-label">총 보낸 경조사비</div>
+            <div id="kpi-sent" class="kpi-val" style="color:var(--sent);">0원</div>
+            <div id="kpi-sent-cnt" class="kpi-sub">0건</div>
+          </div>
+          <div class="kpi-card kpi-recv">
+            <div class="kpi-label">총 받은 경조사비</div>
+            <div id="kpi-recv" class="kpi-val" style="color:var(--recv);">0원</div>
+            <div id="kpi-recv-cnt" class="kpi-sub">0건</div>
+          </div>
+          <div class="kpi-card kpi-diff">
+            <div class="kpi-label">순차액 (받은 - 보낸)</div>
+            <div id="kpi-diff" class="kpi-val">0원</div>
+            <div id="kpi-diff-desc" class="kpi-sub">균형</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">미답례 받은 내역</div>
+            <div id="kpi-unthanked" class="kpi-val" style="color:var(--gold-dark);">0건</div>
+            <div class="kpi-sub">내 행사 감사인사 관리</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <div class="card-title">
+            <span>🕒 최근 경조사 내역 (최신 10건)</span>
+            <button type="button" class="btn-secondary btn-sm" onclick="switchView('ledger')">전체 장부 보기 →</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>날짜</th><th>구분</th><th>이름</th><th>관계</th><th>행사</th><th class="num">금액</th><th>답례</th></tr>
+              </thead>
+              <tbody id="home-recent-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 내역 등록 · 장부 -->
+      <section id="view-ledger" class="view-panel hidden">
+        <div class="card">
+          <div class="card-title">
+            <span id="form-card-title">✍️ 경조사 내역 등록</span>
+            <div class="dir-switch">
+              <button type="button" id="dir-btn-sent" class="dir-btn active-sent" onclick="setFormDirection('sent')">보낸 내역 (축의·조의)</button>
+              <button type="button" id="dir-btn-recv" class="dir-btn" onclick="setFormDirection('received')">받은 내역 (수입)</button>
+            </div>
+          </div>
+          <form id="record-form">
+            <input type="hidden" id="rec-edit-id" value="" />
+            <input type="hidden" id="rec-direction" value="sent" />
+            <div class="form-grid">
+              <label class="form-field">사람 이름 *
+                <input id="rec-person" required placeholder="예: 홍길동" />
+              </label>
+              <label class="form-field">관계 그룹 (선택·직접입력)
+                <input id="rec-relation" list="relation-datalist" placeholder="선택 또는 직접 입력" value="친구/지인" />
+                <datalist id="relation-datalist">
+                  <option value="친구/지인"></option>
+                  <option value="직장/동료"></option>
+                  <option value="가족/친척"></option>
+                  <option value="거래처/비즈니스"></option>
+                  <option value="모임/동호회"></option>
+                  <option value="기타"></option>
+                </datalist>
+              </label>
+              <label class="form-field">행사 유형
+                <select id="rec-event-type">
+                  <option value="결혼식">결혼식</option>
+                  <option value="장례식">장례식</option>
+                  <option value="돌잔치">돌잔치</option>
+                  <option value="칠순/팔순">칠순/팔순</option>
+                  <option value="개업/승진">개업/승진</option>
+                  <option value="기타">기타</option>
+                </select>
+              </label>
+              <label class="form-field">상세 행사명
+                <input id="rec-event-name" placeholder="예: 본인 결혼식, 부친상" />
+              </label>
+              <label class="form-field">구분 (현금·화환)
+                <select id="rec-gift-kind">
+                  <option value="">현금 (금액 입력)</option>
+                  <option value="근조화환">💐 근조화환</option>
+                  <option value="축하화환">🌸 축하화환</option>
+                </select>
+              </label>
+              <div class="form-field">
+                <span>금액 (원)</span>
+                <input id="rec-amount" type="text" inputmode="numeric" placeholder="100,000 (화환은 0원 가능)" style="text-align:right;" />
+                <div class="amt-chips">
+                  <button type="button" class="amt-chip" onclick="setQuickAmount(50000)">5만</button>
+                  <button type="button" class="amt-chip" onclick="setQuickAmount(100000)">10만</button>
+                  <button type="button" class="amt-chip" onclick="setQuickAmount(150000)">15만</button>
+                  <button type="button" class="amt-chip" onclick="setQuickAmount(200000)">20만</button>
+                  <button type="button" class="amt-chip" onclick="setQuickAmount(300000)">30만</button>
+                  <button type="button" class="amt-chip" onclick="setQuickAmount(500000)">50만</button>
+                </div>
+              </div>
+              <label class="form-field">날짜
+                <input id="rec-date" type="date" />
+              </label>
+              <div class="form-field">
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer; padding-top:4px;">
+                  <input id="rec-date-unknown" type="checkbox" /> 날짜 미상(과거)
+                </label>
+                <div id="rec-period-wrap" class="hidden" style="margin-top:4px;">
+                  <input id="rec-period-note" placeholder="시기 메모 (예: 2021년경)" style="width:100%;" />
+                </div>
+              </div>
+              <label id="rec-my-event-wrap" class="form-field hidden">내 행사 방명록 연결
+                <select id="rec-my-event"></select>
+              </label>
+              <label class="form-field" style="grid-column: span 2;">메모 (연락처 · 특이사항)
+                <input id="rec-memo" placeholder="예: 대학 동기, 답례품 발송 완료 등" />
+              </label>
+              <div class="form-field" style="flex-direction:row; align-items:center; gap:8px;">
+                <label id="rec-thanked-wrap" class="hidden" style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                  <input id="rec-thanked" type="checkbox" /> 답례 완료
+                </label>
+              </div>
+              <div style="display:flex; gap:6px; justify-content:flex-end;">
+                <button type="button" id="rec-cancel-edit" class="btn-secondary hidden">취소</button>
+                <button type="submit" id="rec-submit-btn" class="btn-primary">내역 저장</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <div class="card-title">
+            <span>📒 전체 경조사 장부 (<span id="ledger-count">0</span>건)</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <input id="filter-search" type="search" placeholder="이름·행사·메모 검색" style="width:160px;" />
+              <select id="filter-dir">
+                <option value="all">구분 전체</option>
+                <option value="sent">보낸 내역</option>
+                <option value="received">받은 내역</option>
+              </select>
+              <select id="filter-rel">
+                <option value="all">관계 전체</option>
+                <option value="친구/지인">친구/지인</option>
+                <option value="직장/동료">직장/동료</option>
+                <option value="가족/친척">가족/친척</option>
+                <option value="거래처/비즈니스">거래처/비즈니스</option>
+                <option value="모임/동호회">모임/동호회</option>
+                <option value="기타">기타</option>
+              </select>
+              <select id="filter-type">
+                <option value="all">행사 전체</option>
+                <option value="결혼식">결혼식</option>
+                <option value="장례식">장례식</option>
+                <option value="돌잔치">돌잔치</option>
+                <option value="칠순/팔순">칠순/팔순</option>
+                <option value="개업/승진">개업/승진</option>
+                <option value="기타">기타</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>날짜/시기</th><th>구분</th><th>이름</th><th>관계</th><th>유형</th><th>상세행사/메모</th><th class="num">금액</th><th>답례</th><th>관리</th></tr>
+              </thead>
+              <tbody id="ledger-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 인물별 주고받은 비교 -->
+      <section id="view-people" class="view-panel hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>👥 인물별 주고받은 내역 비교</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <input id="people-search" type="search" placeholder="이름 검색 (초성 지원)" style="width:170px;" />
+              <select id="people-sort">
+                <option value="total_desc">거래규모 큰 순</option>
+                <option value="diff_desc">받은 금액 많은 순</option>
+                <option value="diff_asc">보낸 금액 많은 순</option>
+                <option value="name_asc">이름 가나다 순</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>이름</th><th>관계</th><th class="num">보낸 합계</th><th class="num">받은 합계</th><th class="num">순차액(받은-보낸)</th><th>최근 이력</th><th>상세</th></tr>
+              </thead>
+              <tbody id="people-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 내 행사 방명록 · 정산 -->
+      <section id="view-my-events" class="view-panel hidden">
+        <div class="card">
+          <div class="card-title">🎊 내 행사 등록 (결혼식 · 돌잔치 · 상가 방명록 정산)</div>
+          <form id="my-event-form" class="form-grid" style="grid-template-columns: 2fr 1fr 1fr 2fr auto;">
+            <label class="form-field">내 행사명 *
+              <input id="me-title" required placeholder="예: 2026 내 결혼식, 부친상" />
+            </label>
+            <label class="form-field">행사 유형
+              <select id="me-type">
+                <option value="결혼식">결혼식</option>
+                <option value="장례식">장례식</option>
+                <option value="돌잔치">돌잔치</option>
+                <option value="칠순/팔순">칠순/팔순</option>
+                <option value="개업/승진">개업/승진</option>
+                <option value="기타">기타</option>
+              </select>
+            </label>
+            <label class="form-field">행사일
+              <input id="me-date" type="date" />
+            </label>
+            <label class="form-field">메모
+              <input id="me-memo" placeholder="예: 서울 OO웨딩홀" />
+            </label>
+            <button type="submit" class="btn-gold">행사 추가</button>
+          </form>
+          <div id="me-link-msg" style="margin-top:8px; font-size:12.5px; color:var(--recv); font-weight:600;"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <div class="card-title">
+            <span>📋 행사별 방명록 정산</span>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <select id="me-select" style="min-width:220px;"></select>
+              <button type="button" id="btn-me-autolink" class="btn-secondary btn-sm">🔄 기존 내역 자동 연결</button>
+            </div>
+          </div>
+          <div id="me-summary-box" class="kpi-grid" style="margin-bottom:12px;"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>이름</th><th>관계</th><th class="num">받은 금액</th><th>메모</th><th>답례 완료</th><th>관리</th></tr>
+              </thead>
+              <tbody id="me-guest-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 관계 · 행사별 통계 -->
+      <section id="view-stats" class="view-panel hidden">
+        <div class="card">
+          <div class="card-title">📊 관계 그룹별 경조사비 비교</div>
+          <div id="stats-rel-bars"></div>
+        </div>
+        <div class="card" style="margin-top:14px;">
+          <div class="card-title">🎯 행사 유형별 경조사비 비교</div>
+          <div id="stats-type-bars"></div>
+        </div>
+        <div class="card" style="margin-top:14px;">
+          <div class="card-title">📅 연도별 경조사 추이</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>연도</th><th class="num">보낸 건수</th><th class="num">보낸 금액</th><th class="num">받은 건수</th><th class="num">받은 금액</th><th class="num">순차액</th></tr>
+              </thead>
+              <tbody id="stats-year-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. 엑셀 · 백업 · 잠금 -->
+      <section id="view-backup" class="view-panel hidden">
+        <div class="card">
+          <div class="card-title">📥 엑셀(.xlsx · .csv) 일괄 업로드 & 전용 양식</div>
+          <p style="margin:0 0 10px; font-size:13px; color:var(--muted);">
+            기존에 엑셀이나 메모장에 정리해 둔 축의금·조의금 내역을 한 번에 불러올 수 있습니다. (100% 오프라인 브라우저 처리)
+          </p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" id="btn-dl-xlsx-tpl" class="btn-gold">📄 전용 엑셀 양식(.xlsx) 다운로드</button>
+            <input type="file" id="xlsx-upload-input" accept=".xlsx,.csv" style="max-width:260px;" />
+            <button type="button" id="btn-xlsx-import" class="btn-primary">일괄 등록 실행</button>
+          </div>
+          <div id="xlsx-import-msg" style="margin-top:8px; font-size:12.5px; color:var(--recv); font-weight:600;"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <div class="card-title">💾 데이터 백업 · 복원 (JSON)</div>
+          <p style="margin:0 0 10px; font-size:12.5px; color:var(--muted);">
+            경조사 비서 백업(.json)뿐만 아니라 <strong>내맘대로 전문가계부(일반·Pro) JSON 백업 파일</strong>에서도 경조사 내역을 자동으로 추출해 가져올 수 있습니다.
+          </p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" id="btn-json-export" class="btn-primary">전체 백업 파일 저장(.json)</button>
+            <input type="file" id="json-import-input" accept=".json" style="max-width:260px;" />
+            <button type="button" id="btn-json-import" class="btn-secondary">백업 복원 · 가계부 가져오기</button>
+            <button type="button" id="btn-reset-all" class="btn-danger" style="margin-left:auto;">전체 데이터 초기화</button>
+          </div>
+          <div id="backup-msg" style="margin-top:8px; font-size:12.5px; font-weight:600;"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <div class="card-title">🔐 비밀번호 잠금 설정</div>
+          <div id="pw-status-box" style="font-size:13px; color:var(--muted); margin-bottom:10px;"></div>
+          <form id="pw-settings-form" class="form-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr)) auto;">
+            <label id="wrap-pw-current" class="form-field hidden">현재 비밀번호
+              <input id="pw-current" type="password" />
+            </label>
+            <label class="form-field">새 비밀번호
+              <input id="pw-new" type="password" required minlength="2" />
+            </label>
+            <label class="form-field">새 비밀번호 확인
+              <input id="pw-confirm" type="password" required minlength="2" />
+            </label>
+            <div style="display:flex; gap:6px;">
+              <button type="submit" id="pw-save-btn" class="btn-primary">비밀번호 설정</button>
+              <button type="button" id="pw-reset-btn" class="btn-danger hidden">잠금 해제</button>
+            </div>
+          </form>
+          <div id="pw-settings-msg" style="margin-top:8px; font-size:12.5px;"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 모바일 하단 내비게이션 -->
+  <nav id="mobile-bottom-nav" aria-label="모바일 메뉴">
+    <button type="button" class="mnav-btn active" data-view="home"><span class="mnav-ico">🔍</span><span>빠른조회</span></button>
+    <button type="button" class="mnav-btn" data-view="ledger"><span class="mnav-ico">✍️</span><span>등록·장부</span></button>
+    <button type="button" class="mnav-btn" data-view="people"><span class="mnav-ico">👥</span><span>인물비교</span></button>
+    <button type="button" class="mnav-btn" data-view="my-events"><span class="mnav-ico">🎊</span><span>내행사</span></button>
+    <button type="button" class="mnav-btn" data-view="backup"><span class="mnav-ico">⚙️</span><span>백업·통계</span></button>
+  </nav>
+
+  <!-- 인물 상세 모달 -->
+  <div id="person-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:8px;">
+        <h3 id="pm-title" style="margin:0; font-size:16px;">인물 상세 이력</h3>
+        <button type="button" class="btn-secondary btn-sm" onclick="closePersonModal()">닫기(X)</button>
+      </div>
+      <div id="pm-body"></div>
+    </div>
+  </div>
+
+  <!-- 사용가이드 모달 -->
+  <div id="guide-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:8px;">
+        <h3 style="margin:0; font-size:16px;">📖 경조사 비서 핵심 사용가이드</h3>
+        <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('guide-modal').classList.add('hidden')">닫기(X)</button>
+      </div>
+      <ol style="padding-left:18px; line-height:1.7; font-size:13.5px; margin:0;">
+        <li><strong>식장 가기 10초 전 조회</strong>: 홈 화면 검색창에 이름이나 초성(예: <code>ㅎㄱㄷ</code>)을 입력하면 내가 얼마를 받았고 얼마를 보냈는지 즉시 확인됩니다.</li>
+        <li><strong>과거 내역 한 번에 올리기</strong>: <code>엑셀 · 백업 · 잠금</code> 탭에서 전용 엑셀 양식을 내려받아 작성 후 업로드하면 수백 건도 1초 만에 등록됩니다.</li>
+        <li><strong>내 행사 방명록 정산</strong>: 결혼식·돌잔치·상가를 <code>내 행사</code>에 추가하고 받은 내역을 연결하면 총 모금액과 미답례 인원을 자동 집계합니다.</li>
+        <li><strong>100% 개인 기기 저장</strong>: 서버로 전송되지 않고 내 PC/스마트폰 내부(IndexedDB)에만 안전하게 저장되므로, 기기 변경 시 <code>백업 파일 저장(.json)</code>을 활용해 주세요.</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    const APP_VERSION = "v1.0";
+    const DB_NAME = "ggb_event_assistant_db";
+    const STORE_NAME = "state";
+    const FALLBACK_KEY = "ggb_event_assistant_fallback_v1";
+    const LOCK_KEY = "ggb_event_lock_hash_v1";
+
+    let dbState = {
+      version: 1,
+      records: [],
+      my_events: [],
+      security: {},
+    };
+    let currentView = "home";
+
+    function newId(prefix = "ev") {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+    function getLocalTodayIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function escHtml(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function fmtMoney(n) {
+      const num = Number(n || 0);
+      return `${num.toLocaleString("ko-KR")}원`;
+    }
+    function fmtRecordAmount(r) {
+      const amt = Number(r?.amount || 0);
+      if (r?.gift_kind === "근조화환") return amt > 0 ? `💐 근조화환 (${fmtMoney(amt)})` : `💐 근조화환`;
+      if (r?.gift_kind === "축하화환") return amt > 0 ? `🌸 축하화환 (${fmtMoney(amt)})` : `🌸 축하화환`;
+      return fmtMoney(amt);
+    }
+    function parseMoney(v) {
+      const clean = String(v ?? "").replace(/[^0-9\-]/g, "");
+      const n = parseInt(clean, 10);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    // 초성 검색 지원
+    const CHO = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+    function toChosung(str) {
+      let out = "";
+      for (const ch of String(str || "")) {
+        const code = ch.charCodeAt(0) - 0xac00;
+        if (code >= 0 && code <= 11171) out += CHO[Math.floor(code / 588)];
+        else out += ch;
+      }
+      return out;
+    }
+    function matchPersonQuery(target, query) {
+      const q = String(query || "").trim().toLowerCase();
+      if (!q) return true;
+      const t = String(target || "").toLowerCase();
+      if (t.includes(q)) return true;
+      return toChosung(t).includes(q);
+    }
+
+    // IndexedDB
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error("No IndexedDB")); return; }
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(STORE_NAME)) req.result.createObjectStore(STORE_NAME);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function loadState() {
+      try {
+        const db = await openDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readonly");
+          const g = tx.objectStore(STORE_NAME).get("main");
+          g.onsuccess = () => resolve(g.result || null);
+          g.onerror = () => reject(g.error);
+        });
+      } catch {
+        const raw = localStorage.getItem(FALLBACK_KEY);
+        return raw ? JSON.parse(raw) : null;
+      }
+    }
+    async function saveState() {
+      try {
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).put(dbState, "main");
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch {
+        localStorage.setItem(FALLBACK_KEY, JSON.stringify(dbState));
+      }
+    }
+
+    // Lock
+    async function sha256Hex(str) {
+      if (window.crypto && window.crypto.subtle) {
+        try {
+          const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+          return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+        } catch {}
+      }
+      let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 0x01000193);
+        h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b);
+      }
+      return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
+    }
+    function getStoredLockHash() {
+      return localStorage.getItem(LOCK_KEY) || dbState.security?.password_hash || "";
+    }
+    function setAppLocked(locked) {
+      document.body.classList.toggle("app-locked", locked);
+      document.getElementById("lock-screen").classList.toggle("hidden", !locked);
+      if (locked) {
+        document.getElementById("lock-unlock-input").value = "";
+        document.getElementById("lock-unlock-msg").textContent = "";
+      }
+    }
+    function updateLockUiStatus() {
+      const hasLock = Boolean(getStoredLockHash());
+      document.getElementById("btn-top-lock").textContent = hasLock ? "🔒 비밀번호 변경" : "🔓 비밀번호 설정";
+      document.getElementById("pw-status-box").textContent = hasLock
+        ? "현재 상태: 비밀번호 잠금이 활성화되어 있습니다."
+        : "현재 상태: 비밀번호가 설정되어 있지 않습니다.";
+      document.getElementById("wrap-pw-current").classList.toggle("hidden", !hasLock);
+      document.getElementById("pw-reset-btn").classList.toggle("hidden", !hasLock);
+      document.getElementById("pw-save-btn").textContent = hasLock ? "비밀번호 변경" : "비밀번호 설정";
+    }
+
+    // View Navigation
+    function switchView(view) {
+      currentView = view;
+      document.querySelectorAll("section.view-panel").forEach((s) => {
+        s.classList.toggle("hidden", s.id !== `view-${view}`);
+      });
+      document.querySelectorAll(".side-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.view === view);
+      });
+      document.querySelectorAll("#mobile-bottom-nav .mnav-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.view === view);
+      });
+      renderAll();
+    }
+
+    function sortedRecords() {
+      return [...(dbState.records || [])].sort((a, b) => {
+        if (Boolean(a.date_unknown) !== Boolean(b.date_unknown)) return a.date_unknown ? 1 : -1;
+        return (b.date || "").localeCompare(a.date || "");
+      });
+    }
+
+    // Home
+    function renderHome() {
+      const recs = sortedRecords();
+      let sent = 0, sentCnt = 0, recv = 0, recvCnt = 0, unthanked = 0;
+      for (const r of recs) {
+        const amt = Number(r.amount || 0);
+        if (r.direction === "sent") { sent += amt; sentCnt++; }
+        else { recv += amt; recvCnt++; if (!r.thanked) unthanked++; }
+      }
+      const diff = recv - sent;
+      document.getElementById("kpi-sent").textContent = fmtMoney(sent);
+      document.getElementById("kpi-sent-cnt").textContent = `${sentCnt}건`;
+      document.getElementById("kpi-recv").textContent = fmtMoney(recv);
+      document.getElementById("kpi-recv-cnt").textContent = `${recvCnt}건`;
+      const diffEl = document.getElementById("kpi-diff");
+      diffEl.textContent = `${diff > 0 ? "+" : ""}${fmtMoney(diff)}`;
+      diffEl.style.color = diff > 0 ? "var(--pos)" : diff < 0 ? "var(--neg)" : "var(--charcoal)";
+      document.getElementById("kpi-diff-desc").textContent = diff > 0 ? "받은 금액이 더 많음" : diff < 0 ? "보낸 금액이 더 많음" : "주고받은 금액 동일";
+      document.getElementById("kpi-unthanked").textContent = `${unthanked}건`;
+
+      const q = document.getElementById("home-search-input").value.trim();
+      const box = document.getElementById("home-lookup-results");
+      if (!q) {
+        box.innerHTML = recs.length === 0
+          ? `<div class="person-card" style="grid-column:1/-1; color:var(--muted);">아직 등록된 내역이 없습니다. 오른쪽 <strong>+ 바로 내역 등록</strong> 또는 <strong>엑셀 일괄 업로드</strong>로 시작해 보세요.</div>`
+          : "";
+      } else {
+        const map = new Map();
+        for (const r of recs) {
+          if (!matchPersonQuery(r.person, q)) continue;
+          if (!map.has(r.person)) map.set(r.person, { person: r.person, relation: r.relation || "기타", sent: 0, recv: 0, items: [] });
+          const g = map.get(r.person);
+          if (r.direction === "sent") g.sent += Number(r.amount || 0);
+          else g.recv += Number(r.amount || 0);
+          g.items.push(r);
+        }
+        if (map.size === 0) {
+          box.innerHTML = `<div class="person-card" style="grid-column:1/-1; color:var(--muted);">"${escHtml(q)}"에 해당하는 인물이 없습니다.</div>`;
+        } else {
+          box.innerHTML = [...map.values()].map((g) => {
+            const d = g.recv - g.sent;
+            const dColor = d > 0 ? "var(--pos)" : d < 0 ? "var(--neg)" : "var(--charcoal)";
+            const recentHtml = g.items.slice(0, 3).map((it) => `
+              <div style="font-size:12px; display:flex; justify-content:space-between; padding:3px 0; border-top:1px dashed var(--border);">
+                <span>${escHtml(it.date_unknown ? (it.period_note || "과거") : it.date)} · ${escHtml(it.event_name || it.event_type)}</span>
+                <strong style="color:${it.direction === "sent" ? "var(--sent)" : "var(--recv)"}">${it.direction === "sent" ? "보냄" : "받음"} ${fmtRecordAmount(it)}</strong>
+              </div>
+            `).join("");
+            return `
+              <div class="person-card">
+                <div class="person-card-head">
+                  <span class="person-name">${escHtml(g.person)}</span>
+                  <span class="tag">${escHtml(g.relation)}</span>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; font-size:12px; margin-bottom:8px; text-align:center; background:var(--surface-soft); padding:6px; border-radius:8px;">
+                  <div><div style="color:var(--muted);">보냄</div><strong style="color:var(--sent);">${fmtMoney(g.sent)}</strong></div>
+                  <div><div style="color:var(--muted);">받음</div><strong style="color:var(--recv);">${fmtMoney(g.recv)}</strong></div>
+                  <div><div style="color:var(--muted);">차액</div><strong style="color:${dColor};">${d > 0 ? "+" : ""}${fmtMoney(d)}</strong></div>
+                </div>
+                ${recentHtml}
+                <div style="margin-top:8px; display:flex; gap:6px;">
+                  <button type="button" class="btn-secondary btn-sm" style="flex:1;" onclick="quickAddForPerson('${escHtml(g.person)}','${escHtml(g.relation)}')">+ 이 사람 내역 추가</button>
+                  <button type="button" class="btn-secondary btn-sm" onclick="openPersonModal('${escHtml(g.person)}')">상세</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+
+      const recentTbody = document.getElementById("home-recent-tbody");
+      recentTbody.innerHTML = recs.slice(0, 10).map((r) => `
+        <tr>
+          <td>${escHtml(r.date_unknown ? (r.period_note || "날짜미상") : r.date)}</td>
+          <td><span class="tag ${r.direction === "sent" ? "tag-sent" : "tag-recv"}">${r.direction === "sent" ? "보냄" : "받음"}</span></td>
+          <td><strong>${escHtml(r.person)}</strong></td>
+          <td>${escHtml(r.relation || "-")}</td>
+          <td>${escHtml(r.event_name || r.event_type || "-")}</td>
+          <td class="num" style="font-weight:700; color:${r.direction === "sent" ? "var(--sent)" : "var(--recv)"};">${fmtRecordAmount(r)}</td>
+          <td>${r.direction === "received" ? (r.thanked ? '<span class="tag tag-thanked">완료</span>' : '<span class="tag">미답례</span>') : "-"}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="7" style="text-align:center; color:var(--muted);">등록된 내역이 없습니다.</td></tr>`;
+    }
+
+    // Form helpers
+    function setFormDirection(dir) {
+      document.getElementById("rec-direction").value = dir;
+      document.getElementById("dir-btn-sent").className = "dir-btn" + (dir === "sent" ? " active-sent" : "");
+      document.getElementById("dir-btn-recv").className = "dir-btn" + (dir === "received" ? " active-recv" : "");
+      document.getElementById("rec-my-event-wrap").classList.toggle("hidden", dir !== "received");
+      document.getElementById("rec-thanked-wrap").classList.toggle("hidden", dir !== "received");
+      refreshMyEventSelect();
+    }
+    function setQuickAmount(amt) {
+      document.getElementById("rec-amount").value = Number(amt).toLocaleString("ko-KR");
+    }
+    function quickAddForPerson(person, relation) {
+      switchView("ledger");
+      document.getElementById("rec-person").value = person;
+      if (relation) document.getElementById("rec-relation").value = relation;
+      document.getElementById("rec-amount").focus();
+    }
+    function refreshMyEventSelect() {
+      const sel = document.getElementById("rec-my-event");
+      if (!sel) return;
+      const evs = dbState.my_events || [];
+      sel.innerHTML = `<option value="">(연결 안 함)</option>` + evs.map((e) => `<option value="${escHtml(e.id)}">${escHtml(e.title)}</option>`).join("");
+    }
+    function resetRecordForm() {
+      document.getElementById("record-form").reset();
+      document.getElementById("rec-edit-id").value = "";
+      document.getElementById("rec-relation").value = "친구/지인";
+      document.getElementById("rec-gift-kind").value = "";
+      document.getElementById("rec-date").value = getLocalTodayIso();
+      document.getElementById("rec-date").disabled = false;
+      document.getElementById("rec-period-wrap").classList.add("hidden");
+      document.getElementById("form-card-title").textContent = "✍️ 경조사 내역 등록";
+      document.getElementById("rec-submit-btn").textContent = "내역 저장";
+      document.getElementById("rec-cancel-edit").classList.add("hidden");
+      setFormDirection("sent");
+    }
+
+    // Ledger
+    function renderLedger() {
+      const q = document.getElementById("filter-search").value.trim().toLowerCase();
+      const fDir = document.getElementById("filter-dir").value;
+      const fRel = document.getElementById("filter-rel").value;
+      const fType = document.getElementById("filter-type").value;
+      const list = sortedRecords().filter((r) => {
+        if (fDir !== "all" && r.direction !== fDir) return false;
+        if (fRel !== "all" && (r.relation || "기타") !== fRel) return false;
+        if (fType !== "all" && (r.event_type || "기타") !== fType) return false;
+        if (q) {
+          const hay = `${r.person} ${r.event_name} ${r.memo} ${r.relation} ${r.event_type}`.toLowerCase();
+          if (!hay.includes(q) && !matchPersonQuery(r.person, q)) return false;
+        }
+        return true;
+      });
+      document.getElementById("ledger-count").textContent = String(list.length);
+      document.getElementById("ledger-tbody").innerHTML = list.map((r) => `
+        <tr>
+          <td>${escHtml(r.date_unknown ? (r.period_note || "날짜미상") : r.date)}</td>
+          <td><span class="tag ${r.direction === "sent" ? "tag-sent" : "tag-recv"}">${r.direction === "sent" ? "보냄" : "받음"}</span></td>
+          <td><strong>${escHtml(r.person)}</strong></td>
+          <td>${escHtml(r.relation || "-")}</td>
+          <td>${escHtml(r.event_type || "-")}</td>
+          <td>${escHtml(r.event_name || "")}${r.memo ? ` <span style="color:var(--muted); font-size:11.5px;">(${escHtml(r.memo)})</span>` : ""}</td>
+          <td class="num" style="font-weight:700; color:${r.direction === "sent" ? "var(--sent)" : "var(--recv)"};">${fmtRecordAmount(r)}</td>
+          <td>${r.direction === "received"
+            ? `<button type="button" class="btn-secondary btn-sm" onclick="toggleThanked('${escHtml(r.id)}')">${r.thanked ? "✓ 완료" : "미답례"}</button>`
+            : "-"}</td>
+          <td>
+            <button type="button" class="btn-secondary btn-sm" onclick="editRecord('${escHtml(r.id)}')">수정</button>
+            <button type="button" class="btn-danger btn-sm" onclick="deleteRecord('${escHtml(r.id)}')">삭제</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="9" style="text-align:center; color:var(--muted);">조건에 맞는 내역이 없습니다.</td></tr>`;
+    }
+
+    async function toggleThanked(id) {
+      const rec = (dbState.records || []).find((r) => r.id === id);
+      if (!rec) return;
+      rec.thanked = !rec.thanked;
+      await saveState();
+      renderAll();
+    }
+    function editRecord(id) {
+      const r = (dbState.records || []).find((x) => x.id === id);
+      if (!r) return;
+      switchView("ledger");
+      setFormDirection(r.direction === "received" ? "received" : "sent");
+      document.getElementById("rec-edit-id").value = r.id;
+      document.getElementById("rec-person").value = r.person || "";
+      document.getElementById("rec-relation").value = r.relation || "친구/지인";
+      document.getElementById("rec-event-type").value = r.event_type || "결혼식";
+      document.getElementById("rec-event-name").value = r.event_name || "";
+      document.getElementById("rec-gift-kind").value = r.gift_kind || "";
+      document.getElementById("rec-amount").value = Number(r.amount || 0) ? Number(r.amount || 0).toLocaleString("ko-KR") : "";
+      document.getElementById("rec-date").value = r.date || getLocalTodayIso();
+      document.getElementById("rec-date-unknown").checked = Boolean(r.date_unknown);
+      document.getElementById("rec-date").disabled = Boolean(r.date_unknown);
+      document.getElementById("rec-period-wrap").classList.toggle("hidden", !r.date_unknown);
+      document.getElementById("rec-period-note").value = r.period_note || "";
+      document.getElementById("rec-my-event").value = r.my_event_id || "";
+      document.getElementById("rec-thanked").checked = Boolean(r.thanked);
+      document.getElementById("rec-memo").value = r.memo || "";
+      document.getElementById("form-card-title").textContent = "✏️ 경조사 내역 수정";
+      document.getElementById("rec-submit-btn").textContent = "수정 저장";
+      document.getElementById("rec-cancel-edit").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    async function deleteRecord(id) {
+      if (!confirm("이 경조사 내역을 삭제할까요?")) return;
+      dbState.records = (dbState.records || []).filter((r) => r.id !== id);
+      await saveState();
+      renderAll();
+    }
+
+    // People comparison
+    function renderPeople() {
+      const q = document.getElementById("people-search").value.trim();
+      const sort = document.getElementById("people-sort").value;
+      const map = new Map();
+      for (const r of sortedRecords()) {
+        if (!matchPersonQuery(r.person, q)) continue;
+        if (!map.has(r.person)) map.set(r.person, { person: r.person, relation: r.relation || "기타", sent: 0, sentCnt: 0, recv: 0, recvCnt: 0, last: "" });
+        const g = map.get(r.person);
+        if (r.direction === "sent") { g.sent += Number(r.amount || 0); g.sentCnt++; }
+        else { g.recv += Number(r.amount || 0); g.recvCnt++; }
+        if (!g.last) g.last = `${r.date_unknown ? (r.period_note || "과거") : r.date} ${r.event_name || r.event_type || ""}`.trim();
+      }
+      const rows = [...map.values()].sort((a, b) => {
+        if (sort === "diff_desc") return (b.recv - b.sent) - (a.recv - a.sent);
+        if (sort === "diff_asc") return (a.recv - a.sent) - (b.recv - b.sent);
+        if (sort === "name_asc") return a.person.localeCompare(b.person, "ko");
+        return (b.sent + b.recv) - (a.sent + a.recv);
+      });
+      document.getElementById("people-tbody").innerHTML = rows.map((g) => {
+        const d = g.recv - g.sent;
+        const dColor = d > 0 ? "var(--pos)" : d < 0 ? "var(--neg)" : "var(--charcoal)";
+        return `
+          <tr>
+            <td><strong>${escHtml(g.person)}</strong></td>
+            <td><span class="tag">${escHtml(g.relation)}</span></td>
+            <td class="num" style="color:var(--sent);">${fmtMoney(g.sent)} <span style="color:var(--muted); font-size:11px;">(${g.sentCnt})</span></td>
+            <td class="num" style="color:var(--recv);">${fmtMoney(g.recv)} <span style="color:var(--muted); font-size:11px;">(${g.recvCnt})</span></td>
+            <td class="num" style="font-weight:800; color:${dColor};">${d > 0 ? "+" : ""}${fmtMoney(d)}</td>
+            <td>${escHtml(g.last || "-")}</td>
+            <td><button type="button" class="btn-secondary btn-sm" onclick="openPersonModal('${escHtml(g.person)}')">상세</button></td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="7" style="text-align:center; color:var(--muted);">표시할 인물이 없습니다.</td></tr>`;
+    }
+
+    function openPersonModal(person) {
+      const items = sortedRecords().filter((r) => r.person === person);
+      const sent = items.filter((r) => r.direction === "sent").reduce((s, r) => s + Number(r.amount || 0), 0);
+      const recv = items.filter((r) => r.direction === "received").reduce((s, r) => s + Number(r.amount || 0), 0);
+      const diff = recv - sent;
+      document.getElementById("pm-title").textContent = `${person} 님 경조사 상세 이력`;
+      document.getElementById("pm-body").innerHTML = `
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr); margin-bottom:12px;">
+          <div class="kpi-card kpi-sent"><div class="kpi-label">보낸 합계</div><div class="kpi-val" style="font-size:16px; color:var(--sent);">${fmtMoney(sent)}</div></div>
+          <div class="kpi-card kpi-recv"><div class="kpi-label">받은 합계</div><div class="kpi-val" style="font-size:16px; color:var(--recv);">${fmtMoney(recv)}</div></div>
+          <div class="kpi-card kpi-diff"><div class="kpi-label">순차액</div><div class="kpi-val" style="font-size:16px;">${diff > 0 ? "+" : ""}${fmtMoney(diff)}</div></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>날짜</th><th>구분</th><th>유형/행사</th><th class="num">금액</th><th>메모</th></tr></thead>
+            <tbody>${items.map((it) => `
+              <tr>
+                <td>${escHtml(it.date_unknown ? (it.period_note || "과거") : it.date)}</td>
+                <td><span class="tag ${it.direction === "sent" ? "tag-sent" : "tag-recv"}">${it.direction === "sent" ? "보냄" : "받음"}</span></td>
+                <td>${escHtml(it.event_name || it.event_type)}</td>
+                <td class="num" style="font-weight:700;">${fmtRecordAmount(it)}</td>
+                <td>${escHtml(it.memo || "-")}</td>
+              </tr>
+            `).join("")}</tbody>
+          </table>
+        </div>
+      `;
+      document.getElementById("person-modal").classList.remove("hidden");
+    }
+    function closePersonModal() {
+      document.getElementById("person-modal").classList.add("hidden");
+    }
+
+    function autoLinkReceivedRecordsToEvent(ev) {
+      if (!ev || !ev.id) return 0;
+      const rawTitle = String(ev.title || "").trim();
+      const tokens = rawTitle
+        .replace(/\d{4}\s*년?/g, " ")
+        .split(/[\s,·\-_/]+/)
+        .map((t) => t.trim())
+        .filter((t) => t.length >= 2);
+      const evDate = String(ev.date || "").trim();
+      let linked = 0;
+      for (const r of dbState.records || []) {
+        if (r.direction !== "received" || r.my_event_id) continue;
+        const hay = `${r.event_name || ""} ${r.memo || ""} ${r.period_note || ""} ${r.event_type || ""}`.toLowerCase();
+        const kwMatch = tokens.some((tok) => hay.includes(tok.toLowerCase()));
+        if (evDate) {
+          if (r.date === evDate && (kwMatch || r.event_type === ev.event_type)) {
+            r.my_event_id = ev.id;
+            linked++;
+          }
+        } else if (kwMatch) {
+          r.my_event_id = ev.id;
+          linked++;
+        }
+      }
+      return linked;
+    }
+
+    // My Events
+    function renderMyEvents() {
+      const evs = dbState.my_events || [];
+      const sel = document.getElementById("me-select");
+      const prev = sel.value;
+      sel.innerHTML = evs.length
+        ? evs.map((e) => `<option value="${escHtml(e.id)}">${escHtml(e.title)} (${escHtml(e.date || "날짜미정")})</option>`).join("")
+        : `<option value="">등록된 내 행사가 없습니다</option>`;
+      if (prev && evs.some((e) => e.id === prev)) sel.value = prev;
+
+      const curId = sel.value;
+      const guests = sortedRecords().filter((r) => r.direction === "received" && r.my_event_id === curId);
+      const total = guests.reduce((s, r) => s + Number(r.amount || 0), 0);
+      const avg = guests.length ? Math.round(total / guests.length) : 0;
+      const unthanked = guests.filter((r) => !r.thanked).length;
+      document.getElementById("me-summary-box").innerHTML = `
+        <div class="kpi-card kpi-recv"><div class="kpi-label">총 모금액</div><div class="kpi-val" style="color:var(--recv);">${fmtMoney(total)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">참석/입금 인원</div><div class="kpi-val">${guests.length}명</div></div>
+        <div class="kpi-card"><div class="kpi-label">1인 평균 금액</div><div class="kpi-val">${fmtMoney(avg)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">미답례 인원</div><div class="kpi-val" style="color:var(--gold-dark);">${unthanked}명</div></div>
+      `;
+      document.getElementById("me-guest-tbody").innerHTML = guests.map((g) => `
+        <tr>
+          <td><strong>${escHtml(g.person)}</strong></td>
+          <td>${escHtml(g.relation || "-")}</td>
+          <td class="num" style="font-weight:700; color:var(--recv);">${fmtRecordAmount(g)}</td>
+          <td>${escHtml(g.memo || "-")}</td>
+          <td><button type="button" class="btn-secondary btn-sm" onclick="toggleThanked('${escHtml(g.id)}')">${g.thanked ? "✓ 답례완료" : "미답례"}</button></td>
+          <td><button type="button" class="btn-secondary btn-sm" onclick="editRecord('${escHtml(g.id)}')">수정</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" style="text-align:center; color:var(--muted);">이 행사에 연결된 받은 내역이 없습니다. 내역 등록에서 '받은 내역' 선택 후 내 행사를 연결해 주세요.</td></tr>`;
+    }
+
+    // Stats
+    function renderBars(containerId, groupKey) {
+      const map = new Map();
+      let maxSum = 1;
+      for (const r of dbState.records || []) {
+        const k = r[groupKey] || "기타";
+        if (!map.has(k)) map.set(k, { key: k, sent: 0, recv: 0 });
+        const g = map.get(k);
+        if (r.direction === "sent") g.sent += Number(r.amount || 0);
+        else g.recv += Number(r.amount || 0);
+        maxSum = Math.max(maxSum, g.sent + g.recv);
+      }
+      const rows = [...map.values()].sort((a, b) => (b.sent + b.recv) - (a.sent + a.recv));
+      document.getElementById(containerId).innerHTML = rows.map((g) => {
+        const sw = Math.round((g.sent / maxSum) * 100);
+        const rw = Math.round((g.recv / maxSum) * 100);
+        return `
+          <div class="bar-row">
+            <strong>${escHtml(g.key)}</strong>
+            <div class="bar-track">
+              <div class="bar-sent" style="width:${sw}%" title="보낸 금액: ${fmtMoney(g.sent)}"></div>
+              <div class="bar-recv" style="width:${rw}%" title="받은 금액: ${fmtMoney(g.recv)}"></div>
+            </div>
+            <div style="text-align:right; font-size:11.5px;">
+              <span style="color:var(--sent);">보${(g.sent/10000).toFixed(0)}만</span> / <span style="color:var(--recv);">받${(g.recv/10000).toFixed(0)}만</span>
+            </div>
+          </div>
+        `;
+      }).join("") || `<div style="color:var(--muted); font-size:13px;">통계를 표시할 내역이 없습니다.</div>`;
+    }
+    function renderStats() {
+      renderBars("stats-rel-bars", "relation");
+      renderBars("stats-type-bars", "event_type");
+      const yMap = new Map();
+      for (const r of dbState.records || []) {
+        const y = r.date_unknown ? "날짜미상" : ((r.date || "").slice(0, 4) || "기타");
+        if (!yMap.has(y)) yMap.set(y, { y, sc: 0, sa: 0, rc: 0, ra: 0 });
+        const g = yMap.get(y);
+        if (r.direction === "sent") { g.sc++; g.sa += Number(r.amount || 0); }
+        else { g.rc++; g.ra += Number(r.amount || 0); }
+      }
+      const ys = [...yMap.values()].sort((a, b) => b.y.localeCompare(a.y));
+      document.getElementById("stats-year-tbody").innerHTML = ys.map((g) => `
+        <tr>
+          <td><strong>${escHtml(g.y)}</strong></td>
+          <td class="num">${g.sc}건</td>
+          <td class="num" style="color:var(--sent);">${fmtMoney(g.sa)}</td>
+          <td class="num">${g.rc}건</td>
+          <td class="num" style="color:var(--recv);">${fmtMoney(g.ra)}</td>
+          <td class="num" style="font-weight:700;">${g.ra - g.sa > 0 ? "+" : ""}${fmtMoney(g.ra - g.sa)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" style="text-align:center; color:var(--muted);">데이터 없음</td></tr>`;
+    }
+
+    // XLSX Template Builder & Parser (Offline)
+    function buildEventXlsxTemplateBytes() {
+      const te = new TextEncoder();
+      const crcTable = (() => {
+        const t = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          t[i] = c >>> 0;
+        }
+        return t;
+      })();
+      const crc32 = (u8) => {
+        let c = 0xffffffff;
+        for (let i = 0; i < u8.length; i++) c = crcTable[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+        return (c ^ 0xffffffff) >>> 0;
+      };
+      const escXml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
+      const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+      const wbXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="경조사비서_일괄업로드" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+      const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+      const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts><fonts count="3"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="13"/><color rgb="FFFFFFFF"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="맑은 고딕"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F2430"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC59B43"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf></cellXfs></styleSheet>`;
+      const cols = ["A","B","C","D","E","F","G","H","I"];
+      const sCell = (ref, val, s) => `<c r="${ref}" s="${s}" t="inlineStr"><is><t>${escXml(val)}</t></is></c>`;
+      const nCell = (ref, num, s) => `<c r="${ref}" s="${s}"><v>${num}</v></c>`;
+      const eCell = (ref, s) => `<c r="${ref}" s="${s}"/>`;
+      const rowsXml = [];
+      rowsXml.push(`<row r="1" ht="28" customHeight="1">${sCell("A1","경조사 비서 · 일괄 업로드 양식",1)}${cols.slice(1).map((c)=>eCell(c+"1",1)).join("")}</row>`);
+      const hdrs = ["구분","사람 이름","관계","행사 유형","상세 행사","금액","날짜","시기메모","메모"];
+      rowsXml.push(`<row r="2" ht="24" customHeight="1">${hdrs.map((h,i)=>sCell(cols[i]+"2",h,2)).join("")}</row>`);
+      const samples = [
+        ["보낸","홍길동","친구/지인","결혼식","본인 결혼식",100000,"2025-05-10","","대학 동기"],
+        ["받은","김철수","직장/동료","장례식","부친상",100000,"","2022년경","팀 동료"],
+      ];
+      samples.forEach((sr, idx) => {
+        const rn = 3 + idx;
+        rowsXml.push(`<row r="${rn}" ht="22" customHeight="1">${sCell("A"+rn,sr[0],3)}${sCell("B"+rn,sr[1],3)}${sCell("C"+rn,sr[2],3)}${sCell("D"+rn,sr[3],3)}${sCell("E"+rn,sr[4],3)}${nCell("F"+rn,sr[5],4)}${sCell("G"+rn,sr[6],3)}${sCell("H"+rn,sr[7],3)}${sCell("I"+rn,sr[8],3)}</row>`);
+      });
+      const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="9" width="15" customWidth="1"/></cols><sheetData>${rowsXml.join("")}</sheetData><mergeCells count="1"><mergeCell ref="A1:I1"/></mergeCells></worksheet>`;
+      const entries = [
+        ["[Content_Types].xml", te.encode(contentTypes)],
+        ["_rels/.rels", te.encode(rootRels)],
+        ["xl/workbook.xml", te.encode(wbXml)],
+        ["xl/_rels/workbook.xml.rels", te.encode(wbRels)],
+        ["xl/styles.xml", te.encode(stylesXml)],
+        ["xl/worksheets/sheet1.xml", te.encode(sheetXml)],
+      ];
+      const parts = [], central = [];
+      let offset = 0;
+      for (const [name, data] of entries) {
+        const nb = te.encode(name), crc = crc32(data);
+        const lfh = new Uint8Array(30 + nb.length), lv = new DataView(lfh.buffer);
+        lv.setUint32(0,0x04034b50,true); lv.setUint16(4,20,true); lv.setUint32(14,crc,true);
+        lv.setUint32(18,data.length,true); lv.setUint32(22,data.length,true); lv.setUint16(26,nb.length,true);
+        lfh.set(nb,30); parts.push(lfh,data);
+        const cdh = new Uint8Array(46 + nb.length), cv = new DataView(cdh.buffer);
+        cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true);
+        cv.setUint32(16,crc,true); cv.setUint32(20,data.length,true); cv.setUint32(24,data.length,true);
+        cv.setUint16(28,nb.length,true); cv.setUint32(42,offset,true);
+        cdh.set(nb,46); central.push(cdh); offset += lfh.length + data.length;
+      }
+      const cdSize = central.reduce((s,a)=>s+a.length,0), eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+      ev.setUint32(0,0x06054b50,true); ev.setUint16(8,entries.length,true); ev.setUint16(10,entries.length,true);
+      ev.setUint32(12,cdSize,true); ev.setUint32(16,offset,true);
+      const out = new Uint8Array(offset + cdSize + 22);
+      let pos = 0;
+      for (const a of parts) { out.set(a,pos); pos += a.length; }
+      for (const a of central) { out.set(a,pos); pos += a.length; }
+      out.set(eocd,pos);
+      return out;
+    }
+
+    async function parseXlsxFileToSheets(file) {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const dv = new DataView(buf.buffer);
+      let eocd = -1;
+      for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
+        if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error("올바른 .xlsx 파일이 아닙니다.");
+      const cdOffset = dv.getUint32(eocd + 16, true);
+      const cdCount = dv.getUint16(eocd + 10, true);
+      const files = new Map();
+      let p = cdOffset;
+      const td = new TextDecoder("utf-8");
+      for (let i = 0; i < cdCount && p + 46 <= buf.length; i++) {
+        if (dv.getUint32(p, true) !== 0x02014b50) break;
+        const method = dv.getUint16(p + 10, true);
+        const compSize = dv.getUint32(p + 20, true);
+        const nameLen = dv.getUint16(p + 28, true);
+        const extraLen = dv.getUint16(p + 30, true);
+        const cmtLen = dv.getUint16(p + 32, true);
+        const lfhOff = dv.getUint32(p + 42, true);
+        const name = td.decode(buf.subarray(p + 46, p + 46 + nameLen));
+        p += 46 + nameLen + extraLen + cmtLen;
+        const lNameLen = dv.getUint16(lfhOff + 26, true);
+        const lExtraLen = dv.getUint16(lfhOff + 28, true);
+        const dataStart = lfhOff + 30 + lNameLen + lExtraLen;
+        files.set(name, { method, compBytes: buf.subarray(dataStart, dataStart + compSize) });
+      }
+      const readEntryText = async (name) => {
+        const entry = files.get(name);
+        if (!entry) return null;
+        let outBytes = entry.compBytes;
+        if (entry.method === 8) {
+          const ds = new DecompressionStream("deflate-raw");
+          const w = ds.writable.getWriter();
+          w.write(entry.compBytes);
+          w.close();
+          outBytes = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+        }
+        return td.decode(outBytes);
+      };
+      const parser = new DOMParser();
+      const sharedStrings = [];
+      const ssXml = await readEntryText("xl/sharedStrings.xml");
+      if (ssXml) {
+        parser.parseFromString(ssXml, "application/xml").querySelectorAll("si").forEach((si) => {
+          sharedStrings.push([...si.querySelectorAll("t")].map((t) => t.textContent || "").join(""));
+        });
+      }
+      const colToIdx = (ref) => {
+        const letters = (ref || "").replace(/[0-9]/g, "");
+        let n = 0;
+        for (let i = 0; i < letters.length; i++) n = n * 26 + (letters.charCodeAt(i) - 64);
+        return Math.max(0, n - 1);
+      };
+      const result = [];
+      for (const k of files.keys()) {
+        if (!/^xl\/worksheets\/sheet\d+\.xml$/i.test(k)) continue;
+        const xml = await readEntryText(k);
+        if (!xml) continue;
+        const rows = [];
+        parser.parseFromString(xml, "application/xml").querySelectorAll("sheetData > row").forEach((rEl) => {
+          const rowArr = [];
+          rEl.querySelectorAll("c").forEach((cEl) => {
+            const idx = colToIdx(cEl.getAttribute("r"));
+            const tp = cEl.getAttribute("t");
+            let val = "";
+            if (tp === "inlineStr") val = [...cEl.querySelectorAll("t")].map((t) => t.textContent || "").join("");
+            else {
+              const rawV = cEl.querySelector("v")?.textContent || "";
+              val = tp === "s" ? (sharedStrings[Number(rawV)] ?? "") : rawV;
+            }
+            rowArr[idx] = String(val).trim();
+          });
+          if (rowArr.some((x) => x)) rows.push(rowArr);
+        });
+        if (rows.length > 0) result.push({ sheetName: k, rows });
+      }
+      return result;
+    }
+
+    function parseCsvRows(text) {
+      const rows = [];
+      let cur = [], field = "", inQ = false;
+      const clean = String(text || "").replace(/^\uFEFF/, "");
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        if (inQ) {
+          if (ch === '"' && clean[i + 1] === '"') { field += '"'; i++; }
+          else if (ch === '"') inQ = false;
+          else field += ch;
+        } else {
+          if (ch === '"') inQ = true;
+          else if (ch === "," || ch === "\t") { cur.push(field.trim()); field = ""; }
+          else if (ch === "\r" || ch === "\n") {
+            if (ch === "\r" && clean[i + 1] === "\n") i++;
+            cur.push(field.trim()); field = "";
+            if (cur.some((x) => x)) rows.push(cur);
+            cur = [];
+          } else field += ch;
+        }
+      }
+      cur.push(field.trim());
+      if (cur.some((x) => x)) rows.push(cur);
+      return rows;
+    }
+    function normalizeDateCell(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "";
+      if (/^\d{5}(\.\d+)?$/.test(s)) {
+        const serial = Math.floor(Number(s));
+        if (serial > 20000 && serial < 70000) return new Date(Date.UTC(1899, 11, 30) + serial * 86400000).toISOString().slice(0, 10);
+      }
+      const m = s.match(/^(\d{4})[.\-/년\s]+(\d{1,2})[.\-/월\s]+(\d{1,2})/);
+      return m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : "";
+    }
+
+    const DEFAULT_RELATIONS = ["친구/지인", "직장/동료", "가족/친척", "거래처/비즈니스", "모임/동호회", "기타"];
+    function refreshRelationOptions() {
+      const set = new Set(DEFAULT_RELATIONS);
+      for (const r of dbState.records || []) {
+        const rel = String(r.relation || "").trim();
+        if (rel) set.add(rel);
+      }
+      const dl = document.getElementById("relation-datalist");
+      if (dl) dl.innerHTML = [...set].map((v) => `<option value="${escHtml(v)}"></option>`).join("");
+      const fl = document.getElementById("filter-rel");
+      if (fl) {
+        const prev = fl.value || "all";
+        fl.innerHTML = `<option value="all">관계 전체</option>` + [...set].map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
+        fl.value = [...fl.options].some((o) => o.value === prev) ? prev : "all";
+      }
+    }
+
+    function renderAll() {
+      refreshRelationOptions();
+      renderHome();
+      renderLedger();
+      renderPeople();
+      renderMyEvents();
+      renderStats();
+      refreshMyEventSelect();
+    }
+
+    function setupEvents() {
+      document.querySelectorAll(".side-btn, #mobile-bottom-nav .mnav-btn").forEach((b) => {
+        b.addEventListener("click", () => switchView(b.dataset.view));
+      });
+      document.getElementById("btn-open-guide").addEventListener("click", () => {
+        document.getElementById("guide-modal").classList.remove("hidden");
+      });
+      document.getElementById("btn-home-quick-add").addEventListener("click", () => {
+        switchView("ledger");
+        document.getElementById("rec-person").focus();
+      });
+      document.getElementById("home-search-input").addEventListener("input", renderHome);
+      document.getElementById("home-search-clear").addEventListener("click", () => {
+        document.getElementById("home-search-input").value = "";
+        renderHome();
+      });
+
+      document.getElementById("rec-amount").addEventListener("input", (e) => {
+        const v = parseMoney(e.target.value);
+        e.target.value = v ? v.toLocaleString("ko-KR") : "";
+      });
+      document.getElementById("rec-date-unknown").addEventListener("change", (e) => {
+        const chk = e.target.checked;
+        document.getElementById("rec-date").disabled = chk;
+        document.getElementById("rec-period-wrap").classList.toggle("hidden", !chk);
+      });
+      document.getElementById("rec-cancel-edit").addEventListener("click", resetRecordForm);
+
+      document.getElementById("record-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById("rec-edit-id").value;
+        const dir = document.getElementById("rec-direction").value === "received" ? "received" : "sent";
+        const person = document.getElementById("rec-person").value.trim();
+        const giftKind = document.getElementById("rec-gift-kind").value;
+        const amount = parseMoney(document.getElementById("rec-amount").value);
+        if (!person || (!giftKind && amount <= 0)) { alert("사람 이름과 금액(또는 화환 구분)을 정확히 입력하세요."); return; }
+        const dateUnk = document.getElementById("rec-date-unknown").checked;
+        const obj = {
+          id: editId || newId("ev"),
+          direction: dir,
+          person,
+          relation: document.getElementById("rec-relation").value.trim() || "기타",
+          event_type: document.getElementById("rec-event-type").value,
+          event_name: document.getElementById("rec-event-name").value.trim(),
+          gift_kind: giftKind,
+          amount,
+          date: dateUnk ? "" : (document.getElementById("rec-date").value || getLocalTodayIso()),
+          date_unknown: dateUnk,
+          period_note: dateUnk ? document.getElementById("rec-period-note").value.trim() : "",
+          my_event_id: dir === "received" ? document.getElementById("rec-my-event").value : "",
+          thanked: dir === "received" ? document.getElementById("rec-thanked").checked : false,
+          memo: document.getElementById("rec-memo").value.trim(),
+        };
+        if (editId) {
+          const idx = dbState.records.findIndex((x) => x.id === editId);
+          if (idx >= 0) dbState.records[idx] = obj;
+          else dbState.records.push(obj);
+        } else {
+          dbState.records.push(obj);
+        }
+        await saveState();
+        resetRecordForm();
+        renderAll();
+      });
+
+      ["filter-search", "filter-dir", "filter-rel", "filter-type"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", renderLedger);
+        document.getElementById(id).addEventListener("change", renderLedger);
+      });
+      document.getElementById("people-search").addEventListener("input", renderPeople);
+      document.getElementById("people-sort").addEventListener("change", renderPeople);
+
+      document.getElementById("my-event-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const title = document.getElementById("me-title").value.trim();
+        if (!title) return;
+        const ev = {
+          id: newId("me"),
+          title,
+          event_type: document.getElementById("me-type").value,
+          date: document.getElementById("me-date").value,
+          memo: document.getElementById("me-memo").value.trim(),
+        };
+        dbState.my_events.push(ev);
+        const linkedCnt = autoLinkReceivedRecordsToEvent(ev);
+        await saveState();
+        e.target.reset();
+        renderAll();
+        document.getElementById("me-select").value = ev.id;
+        renderMyEvents();
+        const linkMsg = document.getElementById("me-link-msg");
+        if (linkMsg) {
+          linkMsg.textContent = linkedCnt > 0
+            ? `'${ev.title}' 등록 완료 · 기존 받은 내역 ${linkedCnt}건이 자동으로 연결되었습니다.`
+            : `'${ev.title}' 등록 완료 · 일치하는 미연결 받은 내역이 없습니다.`;
+        }
+      });
+      document.getElementById("me-select").addEventListener("change", renderMyEvents);
+      document.getElementById("btn-me-autolink").addEventListener("click", async () => {
+        const curId = document.getElementById("me-select").value;
+        const ev = (dbState.my_events || []).find((x) => x.id === curId);
+        const linkMsg = document.getElementById("me-link-msg");
+        if (!ev) { if (linkMsg) linkMsg.textContent = "먼저 내 행사를 선택하거나 추가해 주세요."; return; }
+        const linkedCnt = autoLinkReceivedRecordsToEvent(ev);
+        if (linkedCnt > 0) await saveState();
+        renderAll();
+        document.getElementById("me-select").value = ev.id;
+        renderMyEvents();
+        if (linkMsg) {
+          linkMsg.textContent = linkedCnt > 0
+            ? `'${ev.title}'에 기존 받은 내역 ${linkedCnt}건을 자동 연결했습니다.`
+            : `'${ev.title}'에 새로 연결할 미연결 받은 내역이 없습니다.`;
+        }
+      });
+
+      document.getElementById("btn-dl-xlsx-tpl").addEventListener("click", () => {
+        const bytes = buildEventXlsxTemplateBytes();
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+        a.download = "경조사비서_일괄업로드_양식.xlsx";
+        a.click();
+      });
+
+      document.getElementById("btn-xlsx-import").addEventListener("click", async () => {
+        const file = document.getElementById("xlsx-upload-input").files[0];
+        if (!file) { alert("업로드할 .xlsx 또는 .csv 파일을 선택하세요."); return; }
+        const msgEl = document.getElementById("xlsx-import-msg");
+        try {
+          const sheets = file.name.toLowerCase().endsWith(".csv")
+            ? [{ sheetName: "CSV", rows: parseCsvRows(await file.text()) }]
+            : await parseXlsxFileToSheets(file);
+          let added = 0;
+          for (const { rows } of sheets) {
+            let hdr = -1;
+            let cmap = { dir: 0, person: 1, rel: 2, type: 3, ev: 4, amt: 5, date: 6, period: 7, memo: 8 };
+            for (let i = 0; i < Math.min(6, rows.length); i++) {
+              const r = rows[i].map((c) => String(c || "").replace(/\s+/g, ""));
+              const pIdx = r.findIndex((c) => /이름|성명/.test(c));
+              const aIdx = r.findIndex((c) => /금액/.test(c));
+              if (pIdx >= 0 && aIdx >= 0) {
+                hdr = i;
+                cmap = {
+                  dir: r.findIndex((c) => /구분/.test(c)),
+                  person: pIdx,
+                  rel: r.findIndex((c) => /관계/.test(c)),
+                  type: r.findIndex((c) => /유형/.test(c)),
+                  ev: r.findIndex((c) => /상세|행사|내용/.test(c)),
+                  amt: aIdx,
+                  date: r.findIndex((c) => /날짜/.test(c)),
+                  period: r.findIndex((c) => /시기/.test(c)),
+                  memo: r.findIndex((c) => /메모|비고/.test(c)),
+                };
+                break;
+              }
+            }
+            for (let i = (hdr >= 0 ? hdr + 1 : 0); i < rows.length; i++) {
+              const row = rows[i];
+              if (!row) continue;
+              const person = String(row[cmap.person] || "").trim();
+              const rawAmtStr = String(row[cmap.amt] || "").trim();
+              const evStr = cmap.ev >= 0 ? String(row[cmap.ev] || "").trim() : "";
+              const memoStr = cmap.memo >= 0 ? String(row[cmap.memo] || "").trim() : "";
+              const combinedGiftTxt = `${rawAmtStr} ${evStr} ${memoStr}`;
+              let giftKind = "";
+              if (/근조\s*화환/.test(combinedGiftTxt)) giftKind = "근조화환";
+              else if (/축하\s*화환/.test(combinedGiftTxt)) giftKind = "축하화환";
+              else if (/화환/.test(combinedGiftTxt)) giftKind = (/결혼|개업|승진|축/.test(combinedGiftTxt) ? "축하화환" : "근조화환");
+              const amt = parseMoney(rawAmtStr);
+              if (!person || (!giftKind && amt <= 0)) continue;
+              const dv = cmap.dir >= 0 ? String(row[cmap.dir] || "") : "";
+              const dir = /받은|수입/.test(dv) ? "received" : "sent";
+              const dt = cmap.date >= 0 ? normalizeDateCell(row[cmap.date]) : "";
+              dbState.records.push({
+                id: newId("ev"),
+                direction: dir,
+                person,
+                relation: (cmap.rel >= 0 && row[cmap.rel]) ? row[cmap.rel] : "친구/지인",
+                event_type: (cmap.type >= 0 && row[cmap.type]) ? row[cmap.type] : "기타",
+                event_name: evStr,
+                gift_kind: giftKind,
+                amount: amt,
+                date: dt,
+                date_unknown: !dt,
+                period_note: !dt && cmap.period >= 0 ? String(row[cmap.period] || "").trim() : "",
+                memo: memoStr,
+                thanked: false,
+              });
+              added++;
+            }
+          }
+          await saveState();
+          renderAll();
+          msgEl.textContent = `성공적으로 ${added}건의 경조사 내역을 일괄 등록했습니다.`;
+        } catch (err) {
+          msgEl.textContent = "오류: " + err.message;
+        }
+      });
+
+      document.getElementById("btn-json-export").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(dbState, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `경조사비서_백업_${getLocalTodayIso()}.json`;
+        a.click();
+      });
+    function extractPersonFromLedgerMemo(memo, fallback) {
+      let raw = String(memo || "").trim();
+      if (!raw) return fallback || "(이름없음)";
+      raw = raw.replace(/^(축의금|조의금|부의금|경조사|돌잔치|결혼|장례|위로금)\s*[-:·]\s*/i, "").trim();
+      raw = raw.replace(/\s*[-:·]\s*/g, " ").trim();
+      return raw.split(/\s+/)[0] || raw;
+    }
+    function inferEventTypeFromText(txt) {
+      const s = String(txt || "");
+      if (/결혼|축의|청첩/.test(s)) return "결혼식";
+      if (/조의|부의|모친|부친|어머|아버|장모|장인|빙모|빙부|별세|장례|조문/.test(s)) return "장례식";
+      if (/돌잔치/.test(s)) return "돌잔치";
+      if (/칠순|팔순|고희|회갑/.test(s)) return "칠순/팔순";
+      if (/개업|승진|이사/.test(s)) return "개업/승진";
+      return "기타";
+    }
+    function inferRelationFromText(txt) {
+      const s = String(txt || "");
+      if (/형|누나|동생|처|장모|장인|고모|이모|삼촌|외숙|사촌|조카|친척/.test(s)) return "가족/친척";
+      if (/실장|팀장|과장|부장|차장|대리|주임|대표|사장|이사|사무실|회사|직장/.test(s)) return "직장/동료";
+      if (/중기|건설|상사|거래처|소장/.test(s)) return "거래처/비즈니스";
+      return "친구/지인";
+    }
+    function extractEventsFromGagebuJson(parsed) {
+      const st = parsed?.state || parsed || {};
+      const out = [];
+      for (const t of st.transactions || []) {
+        const major = String(t.major_category || "").trim();
+        const amt = Math.round(Number(t.amount || 0));
+        if (!major.includes("경조") || amt === 0) continue;
+        const memo = String(t.memo || "").trim();
+        const minor = String(t.minor_category || "").trim();
+        const isRecv = String(t.type || "").includes("수입");
+        out.push({
+          id: newId("ev"),
+          direction: isRecv ? "received" : "sent",
+          person: extractPersonFromLedgerMemo(memo, minor),
+          relation: inferRelationFromText(memo),
+          event_type: inferEventTypeFromText(`${minor} ${memo}`),
+          event_name: minor || "경조사",
+          gift_kind: "",
+          amount: Math.abs(amt),
+          date: String(t.date || "").trim(),
+          date_unknown: !t.date,
+          period_note: "",
+          memo,
+          thanked: false,
+        });
+      }
+      for (const r of st.family_event_records || []) {
+        const amt = Math.round(Number(r.amount || 0));
+        const evName = String(r.event_name || "").trim();
+        const memo = String(r.memo || "").trim();
+        const combined = `${evName} ${memo}`;
+        let giftKind = "";
+        if (/근조\s*화환/.test(combined)) giftKind = "근조화환";
+        else if (/축하\s*화환/.test(combined)) giftKind = "축하화환";
+        else if (/화환/.test(combined)) giftKind = (/결혼|개업|승진|축/.test(combined) ? "축하화환" : "근조화환");
+        if (!giftKind && amt <= 0) continue;
+        out.push({
+          id: newId("ev"),
+          direction: r.direction === "sent" ? "sent" : "received",
+          person: String(r.person || "").trim() || "(이름없음)",
+          relation: inferRelationFromText(combined),
+          event_type: inferEventTypeFromText(combined),
+          event_name: evName,
+          gift_kind: giftKind,
+          amount: Math.max(0, amt),
+          date: String(r.date || "").trim(),
+          date_unknown: Boolean(r.date_unknown) || !r.date,
+          period_note: String(r.period_note || "").trim(),
+          memo,
+          thanked: false,
+        });
+      }
+      return out;
+    }
+
+      document.getElementById("btn-json-import").addEventListener("click", async () => {
+        const f = document.getElementById("json-import-input").files[0];
+        if (!f) { alert("복원할 .json 파일을 선택하세요."); return; }
+        try {
+          const parsed = JSON.parse(await f.text());
+          const msgEl = document.getElementById("backup-msg");
+          if (Array.isArray(parsed.records)) {
+            dbState = { version: 1, records: parsed.records, my_events: parsed.my_events || [], security: parsed.security || {} };
+            await saveState();
+            renderAll();
+            msgEl.textContent = `경조사 비서 백업 복원 완료 (${dbState.records.length}건)`;
+            return;
+          }
+          const st = parsed?.state || parsed;
+          if (st && Array.isArray(st.transactions)) {
+            const imported = extractEventsFromGagebuJson(parsed);
+            if (imported.length === 0) {
+              msgEl.textContent = "가계부 백업에서 추출할 경조사 내역이 없습니다.";
+              return;
+            }
+            const existingKeys = new Set((dbState.records || []).map((r) => `${r.direction}|${r.date || r.period_note || ""}|${r.person}|${r.amount}|${r.gift_kind || ""}`));
+            let added = 0, skipped = 0;
+            for (const item of imported) {
+              const k = `${item.direction}|${item.date || item.period_note || ""}|${item.person}|${item.amount}|${item.gift_kind || ""}`;
+              if (existingKeys.has(k)) { skipped++; continue; }
+              existingKeys.add(k);
+              dbState.records.push(item);
+              added++;
+            }
+            await saveState();
+            renderAll();
+            msgEl.textContent = `가계부 백업 가져오기 완료: ${added}건 추가` + (skipped > 0 ? ` (중복 ${skipped}건 제외)` : "");
+            return;
+          }
+          throw new Error("올바른 경조사 비서 또는 전문가계부 백업 파일이 아닙니다.");
+        } catch (err) {
+          alert(err.message);
+        }
+      });
+      document.getElementById("btn-reset-all").addEventListener("click", async () => {
+        if (!confirm("모든 경조사 데이터를 삭제할까요? (복구 불가)")) return;
+        dbState = { version: 1, records: [], my_events: [], security: dbState.security || {} };
+        await saveState();
+        renderAll();
+      });
+
+      // Lock events
+      document.getElementById("btn-top-lock").addEventListener("click", () => switchView("backup"));
+      document.getElementById("lock-unlock-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const pw = document.getElementById("lock-unlock-input").value;
+        const stored = getStoredLockHash();
+        const [salt, exp] = stored.split(":");
+        if ((await sha256Hex(`${salt}:${pw}`)) === exp) setAppLocked(false);
+        else document.getElementById("lock-unlock-msg").textContent = "비밀번호가 올바르지 않습니다.";
+      });
+      document.getElementById("pw-settings-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const stored = getStoredLockHash();
+        const msg = document.getElementById("pw-settings-msg");
+        if (stored) {
+          const [s, exp] = stored.split(":");
+          if ((await sha256Hex(`${s}:${document.getElementById("pw-current").value}`)) !== exp) {
+            msg.textContent = "현재 비밀번호가 일치하지 않습니다."; return;
+          }
+        }
+        const n1 = document.getElementById("pw-new").value;
+        const n2 = document.getElementById("pw-confirm").value;
+        if (n1 !== n2) { msg.textContent = "새 비밀번호가 일치하지 않습니다."; return; }
+        const salt = Math.random().toString(36).slice(2, 10);
+        const hash = `${salt}:${await sha256Hex(`${salt}:${n1}`)}`;
+        localStorage.setItem(LOCK_KEY, hash);
+        dbState.security = { password_hash: hash };
+        await saveState();
+        e.target.reset();
+        updateLockUiStatus();
+        msg.textContent = "비밀번호가 저장되었습니다.";
+      });
+      document.getElementById("pw-reset-btn").addEventListener("click", async () => {
+        if (!confirm("비밀번호 잠금을 해제할까요?")) return;
+        localStorage.removeItem(LOCK_KEY);
+        dbState.security = {};
+        await saveState();
+        updateLockUiStatus();
+        document.getElementById("pw-settings-msg").textContent = "비밀번호 잠금이 해제되었습니다.";
+      });
+    }
+
+    (async () => {
+      if (localStorage.getItem(LOCK_KEY)) setAppLocked(true);
+      const saved = await loadState();
+      if (saved && Array.isArray(saved.records)) dbState = saved;
+      dbState.records ||= [];
+      dbState.my_events ||= [];
+      if (dbState.security?.password_hash && !localStorage.getItem(LOCK_KEY)) {
+        localStorage.setItem(LOCK_KEY, dbState.security.password_hash);
+        setAppLocked(true);
+      }
+      document.getElementById("rec-date").value = getLocalTodayIso();
+      setupEvents();
+      updateLockUiStatus();
+      renderAll();
+
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
+        let __swReloading = false;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (__swReloading) return;
+          __swReloading = true;
+          location.reload();
+        });
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>
