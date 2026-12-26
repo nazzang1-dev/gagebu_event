@@ -234,6 +234,17 @@
       background: #fff; border-radius: 16px; padding: 24px; width: min(380px, 100%);
       text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
     }
+    .dp-month-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+    .dp-day-head { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .dp-day-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .dp-btn {
+      border: 1px solid var(--border); background: var(--surface-soft); color: var(--charcoal);
+      padding: 7px 2px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .dp-btn:hover { border-color: var(--gold); background: var(--gold-soft); }
+    .dp-btn.active { background: var(--charcoal); color: #f8e5b4; border-color: var(--charcoal); }
+    .dp-btn.is-day { background: #fff; font-weight: 600; padding: 8px 2px; }
+    .dp-btn.is-day.active { background: var(--gold); color: #fff; border-color: var(--gold-dark); font-weight: 800; }
 
     /* Mobile Bottom Nav & Drawer */
     #mobile-bottom-nav { display: none; }
@@ -717,6 +728,29 @@
       </div>
       <p style="margin:0 0 10px; font-size:12px; color:var(--muted);">항목을 드래그하여 놓거나(▲/▼ 버튼) 순서를 조정하면 드롭다운 목록에 즉시 반영됩니다.</p>
       <div id="evtype-order-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+    </div>
+  </div>
+
+  <!-- 커스텀 날짜 선택 모달 (연도 + 12개월 격자 + 일) -->
+  <div id="date-picker-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content" style="width:min(380px, 100%); padding:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:8px;">
+        <h3 style="margin:0; font-size:15.5px;">📅 날짜 선택</h3>
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="dp-today-btn" class="btn-secondary btn-sm">오늘</button>
+          <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('date-picker-modal').classList.add('hidden')">닫기(X)</button>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+        <button type="button" id="dp-prev-year" class="btn-secondary btn-sm">◀</button>
+        <select id="dp-year-sel" style="font-size:15px; font-weight:800; text-align:center; padding:5px 12px;"></select>
+        <button type="button" id="dp-next-year" class="btn-secondary btn-sm">▶</button>
+      </div>
+      <div id="dp-months" class="dp-month-grid"></div>
+      <div class="dp-day-head">
+        <span style="color:var(--sent);">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span style="color:#1d4ed8;">토</span>
+      </div>
+      <div id="dp-days" class="dp-day-grid"></div>
     </div>
   </div>
 
@@ -1705,6 +1739,80 @@
         const chk = e.target.checked;
         document.getElementById("rec-date").disabled = chk;
         document.getElementById("rec-period-wrap").classList.toggle("hidden", !chk);
+      });
+      // 커스텀 12개월 격자 날짜 선택기
+      let _dpTarget = null, _dpYear = new Date().getFullYear(), _dpMonth = new Date().getMonth() + 1, _dpDay = new Date().getDate();
+      const renderCustomDatePicker = () => {
+        const ySel = document.getElementById("dp-year-sel");
+        if (ySel.options.length === 0) {
+          for (let y = 2000; y <= 2035; y++) {
+            const opt = document.createElement("option");
+            opt.value = String(y);
+            opt.textContent = `${y}년`;
+            ySel.appendChild(opt);
+          }
+        }
+        ySel.value = String(_dpYear);
+        const mBox = document.getElementById("dp-months");
+        mBox.innerHTML = Array.from({ length: 12 }, (_, i) => {
+          const m = i + 1;
+          return `<button type="button" class="dp-btn ${m === _dpMonth ? "active" : ""}" data-m="${m}">${m}월</button>`;
+        }).join("");
+        mBox.querySelectorAll("button").forEach((b) => {
+          b.addEventListener("click", () => {
+            _dpMonth = Number(b.dataset.m);
+            renderCustomDatePicker();
+          });
+        });
+        const dBox = document.getElementById("dp-days");
+        const firstDow = new Date(_dpYear, _dpMonth - 1, 1).getDay();
+        const lastDay = new Date(_dpYear, _dpMonth, 0).getDate();
+        let html = "<span></span>".repeat(firstDow);
+        for (let d = 1; d <= lastDay; d++) {
+          const isSel = _dpTarget && _dpTarget.value === `${_dpYear}-${String(_dpMonth).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          html += `<button type="button" class="dp-btn is-day ${isSel ? "active" : ""}" data-d="${d}">${d}</button>`;
+        }
+        dBox.innerHTML = html;
+        dBox.querySelectorAll("button").forEach((b) => {
+          b.addEventListener("click", () => {
+            const iso = `${_dpYear}-${String(_dpMonth).padStart(2, "0")}-${String(Number(b.dataset.d)).padStart(2, "0")}`;
+            if (_dpTarget) {
+              _dpTarget.value = iso;
+              _dpTarget.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+            document.getElementById("date-picker-modal").classList.add("hidden");
+          });
+        });
+      };
+      const openCustomDatePicker = (el) => {
+        if (!el || el.disabled) return;
+        _dpTarget = el;
+        const m = String(el.value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const now = new Date();
+        _dpYear = m ? Number(m[1]) : now.getFullYear();
+        _dpMonth = m ? Number(m[2]) : (now.getMonth() + 1);
+        _dpDay = m ? Number(m[3]) : now.getDate();
+        renderCustomDatePicker();
+        document.getElementById("date-picker-modal").classList.remove("hidden");
+      };
+      ["rec-date", "me-date"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener("click", (e) => {
+          e.preventDefault();
+          el.blur();
+          openCustomDatePicker(el);
+        });
+      });
+      document.getElementById("dp-prev-year").addEventListener("click", () => { _dpYear = Math.max(2000, _dpYear - 1); renderCustomDatePicker(); });
+      document.getElementById("dp-next-year").addEventListener("click", () => { _dpYear = Math.min(2035, _dpYear + 1); renderCustomDatePicker(); });
+      document.getElementById("dp-year-sel").addEventListener("change", (e) => { _dpYear = Number(e.target.value); renderCustomDatePicker(); });
+      document.getElementById("dp-today-btn").addEventListener("click", () => {
+        if (_dpTarget) {
+          _dpTarget.value = getLocalTodayIso();
+          _dpTarget.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        document.getElementById("date-picker-modal").classList.add("hidden");
       });
       document.getElementById("rec-cancel-edit").addEventListener("click", resetRecordForm);
 
