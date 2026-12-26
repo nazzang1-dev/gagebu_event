@@ -376,10 +376,10 @@
             <div id="kpi-diff" class="kpi-val">0원</div>
             <div id="kpi-diff-desc" class="kpi-sub">균형</div>
           </div>
-          <div class="kpi-card">
-            <div class="kpi-label">미답례 받은 내역</div>
+          <div id="kpi-card-unthanked" class="kpi-card" style="cursor:pointer;" onclick="openUnthankedModal()" title="클릭하여 미답례 내역 보기">
+            <div class="kpi-label">미답례 받은 내역 <span style="color:var(--gold-dark); font-size:11px;">▶ 상세보기</span></div>
             <div id="kpi-unthanked" class="kpi-val" style="color:var(--gold-dark);">0건</div>
-            <div class="kpi-sub">내 행사 감사인사 관리</div>
+            <div id="kpi-unthanked-sub" class="kpi-sub">내 행사 감사인사 관리</div>
           </div>
         </div>
 
@@ -709,8 +709,30 @@
     <button type="button" class="mnav-btn" data-mnav="menu"><span class="mnav-ico">☰</span><span>전체메뉴</span></button>
   </nav>
 
+  <!-- 미답례 받은 내역 팝업 모달 -->
+  <div id="unthanked-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content" style="width:min(720px, 100%);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:8px;">
+        <h3 id="ut-title" style="margin:0; font-size:16px;">🎁 미답례 받은 내역</h3>
+        <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('unthanked-modal').classList.add('hidden')">닫기(X)</button>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:10px;">
+        <input id="ut-search" type="search" placeholder="이름·행사·메모 검색 (초성 지원)" style="flex:1; min-width:180px;" oninput="renderUnthankedModal()" />
+        <span id="ut-summary" style="font-size:12.5px; font-weight:700; color:var(--charcoal-2);"></span>
+      </div>
+      <div class="table-wrap" style="max-height:58vh; overflow:auto;">
+        <table>
+          <thead>
+            <tr><th>날짜/시기</th><th>이름</th><th>관계</th><th>행사</th><th class="num">받은 금액</th><th>답례</th></tr>
+          </thead>
+          <tbody id="ut-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <!-- 답례 연결 모달 (인물 통계 + 보낸 내역 선택) -->
-  <div id="thank-modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div id="thank-modal" class="modal hidden" role="dialog" aria-modal="true" style="z-index:120;">
     <div class="modal-content" style="width:min(620px, 100%);">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:8px;">
         <h3 id="tm-title" style="margin:0; font-size:16px;">🎁 답례 확인 및 보낸 내역 연결</h3>
@@ -1246,6 +1268,7 @@
       await saveState();
       document.getElementById("thank-modal").classList.add("hidden");
       renderAll();
+      if (!document.getElementById("unthanked-modal").classList.contains("hidden")) renderUnthankedModal();
     }
     async function setThankStatus(recId, thanked) {
       const rec = (dbState.records || []).find((r) => r.id === recId);
@@ -1255,6 +1278,35 @@
       await saveState();
       document.getElementById("thank-modal").classList.add("hidden");
       renderAll();
+      if (!document.getElementById("unthanked-modal").classList.contains("hidden")) renderUnthankedModal();
+    }
+    function openUnthankedModal() {
+      const inp = document.getElementById("ut-search");
+      if (inp) inp.value = "";
+      renderUnthankedModal();
+      document.getElementById("unthanked-modal").classList.remove("hidden");
+    }
+    function renderUnthankedModal() {
+      const q = (document.getElementById("ut-search")?.value || "").trim().toLowerCase();
+      const list = sortedRecords().filter((r) => {
+        if (r.direction !== "received" || r.thanked) return false;
+        if (!q) return true;
+        const hay = `${r.person} ${r.event_name} ${r.event_type} ${r.memo} ${r.relation}`.toLowerCase();
+        return hay.includes(q) || matchPersonQuery(r.person, q);
+      });
+      const totalAmt = list.reduce((s, r) => s + Number(r.amount || 0), 0);
+      document.getElementById("ut-title").textContent = `🎁 미답례 받은 내역 (${list.length}건)`;
+      document.getElementById("ut-summary").textContent = `합계: ${fmtMoney(totalAmt)}`;
+      document.getElementById("ut-tbody").innerHTML = list.map((r) => `
+        <tr>
+          <td>${escHtml(r.date_unknown ? (r.period_note || "날짜미상") : r.date)}</td>
+          <td><strong>${escHtml(r.person)}</strong></td>
+          <td>${escHtml(r.relation || "-")}</td>
+          <td>${escHtml(r.event_name || r.event_type || "-")}${r.memo ? ` <span style="color:var(--muted); font-size:11.5px;">(${escHtml(r.memo)})</span>` : ""}</td>
+          <td class="num" style="font-weight:700; color:var(--recv);">${fmtRecordAmount(r)}</td>
+          <td><button type="button" class="btn-secondary btn-sm" onclick="toggleThanked('${escHtml(r.id)}')">미답례</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" style="text-align:center; color:var(--muted);">미답례 받은 내역이 없습니다.</td></tr>`;
     }
     function populateRecordForm(r) {
       if (!r) return;
