@@ -1344,7 +1344,7 @@
       if (prev && evs.some((e) => e.id === prev)) sel.value = prev;
 
       const curId = sel.value;
-      const guests = sortedRecords().filter((r) => r.direction === "received" && r.my_event_id === curId);
+      const guests = curId ? sortedRecords().filter((r) => r.direction === "received" && r.my_event_id === curId) : [];
       const total = guests.reduce((s, r) => s + Number(r.amount || 0), 0);
       const avg = guests.length ? Math.round(total / guests.length) : 0;
       const unthanked = guests.filter((r) => !r.thanked).length;
