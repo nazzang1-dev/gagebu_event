@@ -563,8 +563,9 @@
       <!-- 4. 내 행사 방명록 · 정산 -->
       <section id="view-my-events" class="view-panel hidden">
         <div class="card">
-          <div class="card-title">🎊 내 행사 등록 (결혼식 · 돌잔치 · 상가 방명록 정산)</div>
+          <div id="me-form-title" class="card-title">🎊 내 행사 등록 (결혼식 · 돌잔치 · 상가 방명록 정산)</div>
           <form id="my-event-form" class="form-grid" style="grid-template-columns: 2fr 1fr 1fr 2fr auto;">
+            <input type="hidden" id="me-edit-id" value="" />
             <label class="form-field">내 행사명 *
               <input id="me-title" required placeholder="예: 2026 내 결혼식, 부친상" />
             </label>
@@ -584,7 +585,10 @@
             <label class="form-field">메모
               <input id="me-memo" placeholder="예: 서울 OO웨딩홀" />
             </label>
-            <button type="submit" class="btn-gold">행사 추가</button>
+            <div style="display:flex; gap:6px; justify-content:flex-end;">
+              <button type="button" id="me-cancel-btn" class="btn-secondary hidden">취소</button>
+              <button type="submit" id="me-submit-btn" class="btn-gold">행사 추가</button>
+            </div>
           </form>
           <div id="me-link-msg" style="margin-top:8px; font-size:12.5px; color:var(--recv); font-weight:600;"></div>
         </div>
@@ -593,7 +597,9 @@
           <div class="card-title">
             <span>📋 행사별 방명록 정산</span>
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-              <select id="me-select" style="min-width:220px;"></select>
+              <select id="me-select" style="min-width:200px;"></select>
+              <button type="button" id="btn-me-edit" class="btn-secondary btn-sm">✏️ 수정</button>
+              <button type="button" id="btn-me-delete" class="btn-danger btn-sm">🗑️ 삭제</button>
               <button type="button" id="btn-me-autolink" class="btn-secondary btn-sm">🔄 기존 내역 자동 연결</button>
             </div>
           </div>
@@ -695,6 +701,17 @@
     <button type="button" class="mnav-btn" data-view="my-events"><span class="mnav-ico">🎊</span><span>내행사</span></button>
     <button type="button" class="mnav-btn" data-mnav="menu"><span class="mnav-ico">☰</span><span>전체메뉴</span></button>
   </nav>
+
+  <!-- 답례 연결 모달 (인물 통계 + 보낸 내역 선택) -->
+  <div id="thank-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content" style="width:min(620px, 100%);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:8px;">
+        <h3 id="tm-title" style="margin:0; font-size:16px;">🎁 답례 확인 및 보낸 내역 연결</h3>
+        <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('thank-modal').classList.add('hidden')">닫기(X)</button>
+      </div>
+      <div id="tm-body"></div>
+    </div>
+  </div>
 
   <!-- 인물 상세 모달 -->
   <div id="person-modal" class="modal hidden" role="dialog" aria-modal="true">
@@ -1116,11 +1133,76 @@
       `).join("") || `<tr><td colspan="9" style="text-align:center; color:var(--muted);">조건에 맞는 내역이 없습니다.</td></tr>`;
     }
 
-    async function toggleThanked(id) {
-      const rec = (dbState.records || []).find((r) => r.id === id);
+    function toggleThanked(id) {
+      openThankModal(id);
+    }
+    function openThankModal(recId) {
+      const rec = (dbState.records || []).find((r) => r.id === recId);
       if (!rec) return;
-      rec.thanked = !rec.thanked;
+      const items = sortedRecords().filter((r) => r.person === rec.person);
+      const sentItems = items.filter((r) => r.direction === "sent");
+      const recvItems = items.filter((r) => r.direction === "received");
+      const sentSum = sentItems.reduce((s, r) => s + Number(r.amount || 0), 0);
+      const recvSum = recvItems.reduce((s, r) => s + Number(r.amount || 0), 0);
+      const diff = recvSum - sentSum;
+      const dColor = diff > 0 ? "var(--pos)" : diff < 0 ? "var(--neg)" : "var(--charcoal)";
+      document.getElementById("tm-title").textContent = `🎁 ${rec.person} 님 답례 처리 (보낸/받은 비교)`;
+      const sentRows = sentItems.map((s) => {
+        const isLinked = rec.thanked && rec.thank_ref_id === s.id;
+        return `
+          <tr>
+            <td>${escHtml(s.date_unknown ? (s.period_note || "과거") : s.date)}</td>
+            <td>${escHtml(s.event_name || s.event_type || "-")}</td>
+            <td class="num" style="font-weight:700; color:var(--sent);">${fmtRecordAmount(s)}</td>
+            <td>${escHtml(s.memo || "-")}</td>
+            <td>
+              <button type="button" class="${isLinked ? "btn-primary" : "btn-gold"} btn-sm" onclick="completeThankWithSent('${escHtml(rec.id)}','${escHtml(s.id)}')">
+                ${isLinked ? "✓ 연결됨" : "이 내역으로 답례완료"}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+      document.getElementById("tm-body").innerHTML = `
+        <div style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">
+          대상 받은 내역: <strong>${escHtml(rec.date_unknown ? (rec.period_note || "과거") : rec.date)}</strong> · ${escHtml(rec.event_name || rec.event_type || "")} · <strong style="color:var(--recv);">${fmtRecordAmount(rec)}</strong>
+        </div>
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr); margin-bottom:12px;">
+          <div class="kpi-card kpi-sent"><div class="kpi-label">보낸 합계 (${sentItems.length}건)</div><div class="kpi-val" style="font-size:16px; color:var(--sent);">${fmtMoney(sentSum)}</div></div>
+          <div class="kpi-card kpi-recv"><div class="kpi-label">받은 합계 (${recvItems.length}건)</div><div class="kpi-val" style="font-size:16px; color:var(--recv);">${fmtMoney(recvSum)}</div></div>
+          <div class="kpi-card kpi-diff"><div class="kpi-label">순차액(받은-보낸)</div><div class="kpi-val" style="font-size:16px; color:${dColor};">${diff > 0 ? "+" : ""}${fmtMoney(diff)}</div></div>
+        </div>
+        <div style="font-weight:800; font-size:13.5px; margin-bottom:6px; color:var(--charcoal);">📤 내가 보낸 내역 선택 (${sentItems.length}건)</div>
+        <div class="table-wrap" style="margin-bottom:12px;">
+          <table>
+            <thead><tr><th>날짜</th><th>행사</th><th class="num">보낸 금액</th><th>메모</th><th>선택</th></tr></thead>
+            <tbody>${sentRows || `<tr><td colspan="5" style="text-align:center; color:var(--muted);">이분께 보낸 내역이 아직 없습니다.</td></tr>`}</tbody>
+          </table>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:10px;">
+          ${rec.thanked ? `<button type="button" class="btn-danger btn-sm" onclick="setThankStatus('${escHtml(rec.id)}', false)">미답례로 되돌리기</button>` : ""}
+          <button type="button" class="btn-secondary btn-sm" onclick="setThankStatus('${escHtml(rec.id)}', true)">보낸 내역 없이 답례완료</button>
+          <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('thank-modal').classList.add('hidden')">닫기</button>
+        </div>
+      `;
+      document.getElementById("thank-modal").classList.remove("hidden");
+    }
+    async function completeThankWithSent(recId, sentId) {
+      const rec = (dbState.records || []).find((r) => r.id === recId);
+      if (!rec) return;
+      rec.thanked = true;
+      rec.thank_ref_id = sentId;
       await saveState();
+      document.getElementById("thank-modal").classList.add("hidden");
+      renderAll();
+    }
+    async function setThankStatus(recId, thanked) {
+      const rec = (dbState.records || []).find((r) => r.id === recId);
+      if (!rec) return;
+      rec.thanked = Boolean(thanked);
+      if (!thanked) delete rec.thank_ref_id;
+      await saveState();
+      document.getElementById("thank-modal").classList.add("hidden");
       renderAll();
     }
     function editRecord(id) {
@@ -1892,29 +1974,76 @@
       document.getElementById("people-search").addEventListener("input", renderPeople);
       document.getElementById("people-sort").addEventListener("change", renderPeople);
 
+      const resetMyEventForm = () => {
+        document.getElementById("my-event-form").reset();
+        document.getElementById("me-edit-id").value = "";
+        document.getElementById("me-form-title").textContent = "🎊 내 행사 등록 (결혼식 · 돌잔치 · 상가 방명록 정산)";
+        document.getElementById("me-submit-btn").textContent = "행사 추가";
+        document.getElementById("me-cancel-btn").classList.add("hidden");
+      };
+      document.getElementById("me-cancel-btn").addEventListener("click", resetMyEventForm);
+      document.getElementById("btn-me-edit").addEventListener("click", () => {
+        const curId = document.getElementById("me-select").value;
+        const ev = (dbState.my_events || []).find((x) => x.id === curId);
+        if (!ev) { alert("수정할 내 행사를 먼저 선택하거나 추가해 주세요."); return; }
+        document.getElementById("me-edit-id").value = ev.id;
+        document.getElementById("me-title").value = ev.title || "";
+        document.getElementById("me-type").value = ev.event_type || "결혼식";
+        document.getElementById("me-date").value = ev.date || "";
+        document.getElementById("me-memo").value = ev.memo || "";
+        document.getElementById("me-form-title").textContent = "✏️ 내 행사 수정";
+        document.getElementById("me-submit-btn").textContent = "수정 저장";
+        document.getElementById("me-cancel-btn").classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      document.getElementById("btn-me-delete").addEventListener("click", async () => {
+        const curId = document.getElementById("me-select").value;
+        const ev = (dbState.my_events || []).find((x) => x.id === curId);
+        if (!ev) return;
+        if (!confirm(`'${ev.title}' 행사를 삭제할까요? (연결된 받은 내역 자체는 삭제되지 않고 연결만 해제됩니다.)`)) return;
+        dbState.my_events = (dbState.my_events || []).filter((x) => x.id !== curId);
+        for (const r of dbState.records || []) {
+          if (r.my_event_id === curId) r.my_event_id = "";
+        }
+        await saveState();
+        resetMyEventForm();
+        renderAll();
+      });
+
       document.getElementById("my-event-form").addEventListener("submit", async (e) => {
         e.preventDefault();
+        const editId = document.getElementById("me-edit-id").value;
         const title = document.getElementById("me-title").value.trim();
         if (!title) return;
         const ev = {
-          id: newId("me"),
+          id: editId || newId("me"),
           title,
           event_type: document.getElementById("me-type").value,
           date: document.getElementById("me-date").value,
           memo: document.getElementById("me-memo").value.trim(),
         };
-        dbState.my_events.push(ev);
-        const linkedCnt = autoLinkReceivedRecordsToEvent(ev);
+        let linkedCnt = 0;
+        if (editId) {
+          const idx = (dbState.my_events || []).findIndex((x) => x.id === editId);
+          if (idx >= 0) dbState.my_events[idx] = ev;
+          else dbState.my_events.push(ev);
+          linkedCnt = autoLinkReceivedRecordsToEvent(ev);
+        } else {
+          dbState.my_events.push(ev);
+          linkedCnt = autoLinkReceivedRecordsToEvent(ev);
+        }
         await saveState();
-        e.target.reset();
+        resetMyEventForm();
         renderAll();
         document.getElementById("me-select").value = ev.id;
         renderMyEvents();
         const linkMsg = document.getElementById("me-link-msg");
         if (linkMsg) {
-          linkMsg.textContent = linkedCnt > 0
-            ? `'${ev.title}' 등록 완료 · 기존 받은 내역 ${linkedCnt}건이 자동으로 연결되었습니다.`
-            : `'${ev.title}' 등록 완료 · 일치하는 미연결 받은 내역이 없습니다.`;
+          linkMsg.textContent = editId
+            ? `'${ev.title}' 수정 완료` + (linkedCnt > 0 ? ` · 미연결 받은 내역 ${linkedCnt}건 추가 연결됨` : "")
+            : (linkedCnt > 0
+              ? `'${ev.title}' 등록 완료 · 기존 받은 내역 ${linkedCnt}건이 자동으로 연결되었습니다.`
+              : `'${ev.title}' 등록 완료 · 일치하는 미연결 받은 내역이 없습니다.`);
         }
       });
       document.getElementById("me-select").addEventListener("change", renderMyEvents);
