@@ -1124,35 +1124,15 @@
       document.getElementById("ledger-count").textContent = String(list.length);
       document.getElementById("ledger-tbody").innerHTML = list.map((r) => {
         if (_inlineEditId === r.id && _inlineEditScope === "ledger") {
-          const dateDisp = r.date_unknown ? (r.period_note || "") : (r.date || "");
           return `
             <tr data-edit-row="${escHtml(r.id)}" style="background:var(--gold-soft);">
-              <td><input type="text" id="inl-date-${escHtml(r.id)}" value="${escHtml(dateDisp)}" placeholder="YYYY-MM-DD 또는 시기" style="width:105px; padding:4px 6px; font-size:12px;" /></td>
-              <td>
-                <select id="inl-dir-${escHtml(r.id)}" style="padding:4px 6px; font-size:12px;">
-                  <option value="sent" ${r.direction === "sent" ? "selected" : ""}>보냄</option>
-                  <option value="received" ${r.direction === "received" ? "selected" : ""}>받음</option>
-                </select>
-              </td>
-              <td><input type="text" id="inl-person-${escHtml(r.id)}" value="${escHtml(r.person || "")}" style="width:86px; padding:4px 6px; font-size:12px; font-weight:700;" /></td>
-              <td><select id="inl-rel-${escHtml(r.id)}" style="padding:4px 6px; font-size:12px;">${buildSelectOptionsHtml(relOpts, r.relation || "친구/지인")}</select></td>
-              <td><select id="inl-type-${escHtml(r.id)}" style="padding:4px 6px; font-size:12px;">${buildSelectOptionsHtml(typeOpts, r.event_type || "결혼식")}</select></td>
-              <td>
-                <div style="display:flex; gap:4px;">
-                  <input type="text" id="inl-ev-${escHtml(r.id)}" value="${escHtml(r.event_name || "")}" placeholder="상세행사" style="width:95px; padding:4px 6px; font-size:12px;" />
-                  <input type="text" id="inl-memo-${escHtml(r.id)}" value="${escHtml(r.memo || "")}" placeholder="메모" style="width:110px; padding:4px 6px; font-size:12px;" />
-                </div>
-              </td>
-              <td>
-                <div style="display:flex; gap:4px; justify-content:flex-end;">
-                  <select id="inl-gift-${escHtml(r.id)}" style="padding:4px 4px; font-size:11.5px;">
-                    <option value="" ${!r.gift_kind ? "selected" : ""}>현금</option>
-                    <option value="근조화환" ${r.gift_kind === "근조화환" ? "selected" : ""}>근조화환</option>
-                    <option value="축하화환" ${r.gift_kind === "축하화환" ? "selected" : ""}>축하화환</option>
-                  </select>
-                  <input type="text" inputmode="numeric" id="inl-amt-${escHtml(r.id)}" value="${Number(r.amount || 0).toLocaleString("ko-KR")}" style="width:82px; padding:4px 6px; font-size:12px; text-align:right;" />
-                </div>
-              </td>
+              <td>${escHtml(r.date_unknown ? (r.period_note || "날짜미상") : r.date)}</td>
+              <td><span class="tag ${r.direction === "sent" ? "tag-sent" : "tag-recv"}">${r.direction === "sent" ? "보냄" : "받음"}</span></td>
+              <td><strong>${escHtml(r.person)}</strong></td>
+              <td><select id="inl-rel-${escHtml(r.id)}" style="padding:3px 5px; font-size:12px; max-width:110px;">${buildSelectOptionsHtml(relOpts, r.relation || "친구/지인")}</select></td>
+              <td><select id="inl-type-${escHtml(r.id)}" style="padding:3px 5px; font-size:12px; max-width:96px;">${buildSelectOptionsHtml(typeOpts, r.event_type || "결혼식")}</select></td>
+              <td><input type="text" id="inl-ev-${escHtml(r.id)}" value="${escHtml(r.event_name || "")}" placeholder="상세행사" style="width:110px; padding:3px 6px; font-size:12px;" /></td>
+              <td class="num" style="font-weight:700; color:${r.direction === "sent" ? "var(--sent)" : "var(--recv)"};">${fmtRecordAmount(r)}</td>
               <td>${r.direction === "received"
                 ? `<button type="button" class="btn-secondary btn-sm" onclick="toggleThanked('${escHtml(r.id)}')">${r.thanked ? "✓ 완료" : "미답례"}</button>`
                 : "-"}</td>
@@ -1269,49 +1249,65 @@
       document.getElementById("thank-modal").classList.add("hidden");
       renderAll();
     }
+    function populateRecordForm(r) {
+      if (!r) return;
+      setFormDirection(r.direction === "received" ? "received" : "sent");
+      document.getElementById("rec-edit-id").value = r.id;
+      document.getElementById("rec-person").value = r.person || "";
+      setRelationValue(r.relation || "친구/지인");
+      setEventTypeValue(r.event_type || "결혼식");
+      document.getElementById("rec-event-name").value = r.event_name || "";
+      document.getElementById("rec-gift-kind").value = r.gift_kind || "";
+      document.getElementById("rec-amount").value = Number(r.amount || 0) ? Number(r.amount || 0).toLocaleString("ko-KR") : "";
+      document.getElementById("rec-date").value = r.date || getLocalTodayIso();
+      document.getElementById("rec-date-unknown").checked = Boolean(r.date_unknown);
+      document.getElementById("rec-date").disabled = Boolean(r.date_unknown);
+      document.getElementById("rec-period-wrap").classList.toggle("hidden", !r.date_unknown);
+      document.getElementById("rec-period-note").value = r.period_note || "";
+      document.getElementById("rec-my-event").value = r.my_event_id || "";
+      document.getElementById("rec-thanked").checked = Boolean(r.thanked);
+      document.getElementById("rec-memo").value = r.memo || "";
+      document.getElementById("form-card-title").textContent = "✏️ 경조사 내역 수정";
+      document.getElementById("rec-submit-btn").textContent = "수정 저장";
+      document.getElementById("rec-cancel-edit").classList.remove("hidden");
+    }
     function editRecord(id, scope = "ledger") {
       const r = (dbState.records || []).find((x) => x.id === id);
       if (!r) return;
       _inlineEditId = id;
       _inlineEditScope = scope;
+      populateRecordForm(r);
       if (scope === "myevent") renderMyEvents();
       else renderLedger();
     }
     function cancelInlineEdit() {
       _inlineEditId = null;
+      resetRecordForm();
       renderAll();
     }
     async function commitInlineEdit(id, scope = "ledger") {
       const r = (dbState.records || []).find((x) => x.id === id);
       if (!r) return;
-      const person = (document.getElementById(`inl-person-${id}`)?.value || "").trim();
-      const giftKind = document.getElementById(`inl-gift-${id}`)?.value ?? (r.gift_kind || "");
-      const amt = parseMoney(document.getElementById(`inl-amt-${id}`)?.value);
-      if (!person || (!giftKind && amt <= 0)) {
-        alert("이름과 금액(또는 화환 구분)을 정확히 입력하세요.");
-        return;
-      }
-      r.person = person;
-      r.relation = document.getElementById(`inl-rel-${id}`)?.value || r.relation || "기타";
-      r.gift_kind = giftKind;
-      r.amount = amt;
-      r.memo = (document.getElementById(`inl-memo-${id}`)?.value ?? r.memo ?? "").trim();
       if (scope === "ledger") {
-        const dateTxt = (document.getElementById(`inl-date-${id}`)?.value || "").trim();
-        if (/^\d{4}-\d{2}-\d{2}$/.test(dateTxt)) {
-          r.date = dateTxt;
-          r.date_unknown = false;
-          r.period_note = "";
-        } else {
-          r.date = "";
-          r.date_unknown = true;
-          r.period_note = dateTxt;
-        }
-        r.direction = document.getElementById(`inl-dir-${id}`)?.value === "received" ? "received" : "sent";
+        r.relation = document.getElementById(`inl-rel-${id}`)?.value || r.relation || "기타";
         r.event_type = document.getElementById(`inl-type-${id}`)?.value || r.event_type || "기타";
         r.event_name = (document.getElementById(`inl-ev-${id}`)?.value || "").trim();
+      } else {
+        const person = (document.getElementById(`inl-person-${id}`)?.value || "").trim();
+        const giftKind = document.getElementById(`inl-gift-${id}`)?.value ?? (r.gift_kind || "");
+        const amt = parseMoney(document.getElementById(`inl-amt-${id}`)?.value);
+        if (!person || (!giftKind && amt <= 0)) {
+          alert("이름과 금액(또는 화환 구분)을 정확히 입력하세요.");
+          return;
+        }
+        r.person = person;
+        r.relation = document.getElementById(`inl-rel-${id}`)?.value || r.relation || "기타";
+        r.gift_kind = giftKind;
+        r.amount = amt;
+        r.memo = (document.getElementById(`inl-memo-${id}`)?.value ?? r.memo ?? "").trim();
       }
       _inlineEditId = null;
+      resetRecordForm();
       await saveState();
       renderAll();
     }
@@ -2071,6 +2067,7 @@
           const idx = dbState.records.findIndex((x) => x.id === editId);
           if (idx >= 0) dbState.records[idx] = obj;
           else dbState.records.push(obj);
+          _inlineEditId = null;
         } else {
           dbState.records.push(obj);
         }
