@@ -1147,19 +1147,32 @@
       const diff = recvSum - sentSum;
       const dColor = diff > 0 ? "var(--pos)" : diff < 0 ? "var(--neg)" : "var(--charcoal)";
       document.getElementById("tm-title").textContent = `🎁 ${rec.person} 님 답례 처리 (보낸/받은 비교)`;
+      const myEvMap = new Map((dbState.my_events || []).map((e) => [e.id, e]));
+      const usedMap = new Map();
+      for (const r of dbState.records || []) {
+        if (r.direction === "received" && r.thanked && r.thank_ref_id && r.id !== rec.id) {
+          const evObj = r.my_event_id ? myEvMap.get(r.my_event_id) : null;
+          const evTitle = evObj ? evObj.title : (r.event_name || r.event_type || "받은 내역");
+          const evDate = r.date_unknown ? (r.period_note || "과거") : (r.date || "");
+          usedMap.set(r.thank_ref_id, evDate ? `${evTitle}(${evDate})` : evTitle);
+        }
+      }
       const sentRows = sentItems.map((s) => {
         const isLinked = rec.thanked && rec.thank_ref_id === s.id;
+        const usedBy = usedMap.get(s.id);
+        let actionHtml = "";
+        if (usedBy) {
+          actionHtml = `<span style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;"><button type="button" class="btn-secondary btn-sm" disabled style="opacity:0.6; cursor:not-allowed;">답례 완료됨</button><span style="font-size:11.5px; color:var(--recv); font-weight:700;">${escHtml(usedBy)}</span></span>`;
+        } else {
+          actionHtml = `<button type="button" class="${isLinked ? "btn-primary" : "btn-gold"} btn-sm" onclick="completeThankWithSent('${escHtml(rec.id)}','${escHtml(s.id)}')">${isLinked ? "✓ 연결됨" : "이 내역으로 답례완료"}</button>`;
+        }
         return `
           <tr>
             <td>${escHtml(s.date_unknown ? (s.period_note || "과거") : s.date)}</td>
             <td>${escHtml(s.event_name || s.event_type || "-")}</td>
             <td class="num" style="font-weight:700; color:var(--sent);">${fmtRecordAmount(s)}</td>
             <td>${escHtml(s.memo || "-")}</td>
-            <td>
-              <button type="button" class="${isLinked ? "btn-primary" : "btn-gold"} btn-sm" onclick="completeThankWithSent('${escHtml(rec.id)}','${escHtml(s.id)}')">
-                ${isLinked ? "✓ 연결됨" : "이 내역으로 답례완료"}
-              </button>
-            </td>
+            <td>${actionHtml}</td>
           </tr>
         `;
       }).join("");
