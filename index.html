@@ -1628,7 +1628,7 @@
       });
       const relListFormula = escXml(`"${DEFAULT_RELATIONS.join(",")}"`);
       const typeListFormula = escXml(`"${DEFAULT_EVENT_TYPES.join(",")}"`);
-      const detailListFormula = escXml(`"결혼식,본인 결혼식,부친상,모친상,빙부상,빙모상,장인상,장모상"`);
+      const detailListFormula = escXml(`"결혼식,본인 결혼식,부친상,모친상,빙부상,빙모상,장인상,장모상,기타"`);
       const dataValidationsXml = `<dataValidations count="3"><dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="0" sqref="C3:C500"><formula1>${relListFormula}</formula1></dataValidation><dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="0" sqref="D3:D500"><formula1>${typeListFormula}</formula1></dataValidation><dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="0" sqref="E3:E500"><formula1>${detailListFormula}</formula1></dataValidation></dataValidations>`;
       const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="2" width="15" customWidth="1"/><col min="3" max="4" width="18" customWidth="1"/><col min="5" max="9" width="15" customWidth="1"/></cols><sheetData>${rowsXml.join("")}</sheetData><mergeCells count="1"><mergeCell ref="A1:I1"/></mergeCells>${dataValidationsXml}</worksheet>`;
       const entries = [
