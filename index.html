@@ -441,7 +441,7 @@
                   <option value="결혼식">결혼식</option>
                   <option value="장례식">장례식</option>
                   <option value="돌잔치">돌잔치</option>
-                  <option value="칠순/팔순">칠순/팔순</option>
+                  <option value="칠순/팔순/구순">칠순/팔순/구순</option>
                   <option value="개업/승진">개업/승진</option>
                   <option value="기타">기타</option>
                   <option value="__custom__">✏️ 직접 입력...</option>
@@ -524,7 +524,7 @@
                 <option value="결혼식">결혼식</option>
                 <option value="장례식">장례식</option>
                 <option value="돌잔치">돌잔치</option>
-                <option value="칠순/팔순">칠순/팔순</option>
+                <option value="칠순/팔순/구순">칠순/팔순/구순</option>
                 <option value="개업/승진">개업/승진</option>
                 <option value="기타">기타</option>
               </select>
@@ -581,7 +581,7 @@
                 <option value="결혼식">결혼식</option>
                 <option value="장례식">장례식</option>
                 <option value="돌잔치">돌잔치</option>
-                <option value="칠순/팔순">칠순/팔순</option>
+                <option value="칠순/팔순/구순">칠순/팔순/구순</option>
                 <option value="개업/승진">개업/승진</option>
                 <option value="기타">기타</option>
               </select>
@@ -1806,7 +1806,7 @@
         fl.value = [...fl.options].some((o) => o.value === prev) ? prev : "all";
       }
     }
-    const DEFAULT_EVENT_TYPES = ["결혼식", "장례식", "돌잔치", "칠순/팔순", "개업/승진", "기타"];
+    const DEFAULT_EVENT_TYPES = ["결혼식", "장례식", "돌잔치", "칠순/팔순/구순", "개업/승진", "기타"];
     function getOrderedEventTypes() {
       const set = new Set();
       for (const v of dbState.event_type_order || []) {
@@ -2334,7 +2334,7 @@
       if (/결혼|축의|청첩/.test(s)) return "결혼식";
       if (/조의|부의|모친|부친|어머|아버|장모|장인|빙모|빙부|별세|장례|조문/.test(s)) return "장례식";
       if (/돌잔치/.test(s)) return "돌잔치";
-      if (/칠순|팔순|고희|회갑/.test(s)) return "칠순/팔순";
+      if (/칠순|팔순|구순|고희|회갑/.test(s)) return "칠순/팔순/구순";
       if (/개업|승진|이사/.test(s)) return "개업/승진";
       return "기타";
     }
