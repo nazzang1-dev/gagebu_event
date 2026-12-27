@@ -757,10 +757,10 @@
   <div id="rel-order-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-content" style="width:min(420px, 100%);">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:8px;">
-        <h3 style="margin:0; font-size:16px;">⋮⋮ 관계 그룹 순서 변경</h3>
+        <h3 style="margin:0; font-size:16px;">⋮⋮ 관계 그룹 순서 · 관리</h3>
         <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('rel-order-modal').classList.add('hidden')">닫기(X)</button>
       </div>
-      <p style="margin:0 0 10px; font-size:12px; color:var(--muted);">항목을 드래그하여 놓거나(▲/▼ 버튼) 순서를 조정하면 드롭다운 목록에 즉시 반영됩니다.</p>
+      <p style="margin:0 0 10px; font-size:12px; color:var(--muted);">항목을 드래그하거나(▲/▼ 버튼) 순서를 조정할 수 있습니다. 기본 6종 외 직접 입력한 항목은 삭제할 수 있습니다.</p>
       <div id="rel-order-list" style="display:flex; flex-direction:column; gap:6px;"></div>
     </div>
   </div>
@@ -1926,12 +1926,35 @@
       });
     }
     function renderRelOrderModal() {
-      renderSharedOrderList("rel-order-list", getOrderedRelations(), async (arr) => {
-        dbState.relation_order = arr;
-        await saveState();
-        refreshRelationOptions();
-        renderRelOrderModal();
-      });
+      const protectedSet = new Set(DEFAULT_RELATIONS);
+      renderSharedOrderList(
+        "rel-order-list",
+        getOrderedRelations(),
+        async (arr) => {
+          dbState.relation_order = arr;
+          await saveState();
+          refreshRelationOptions();
+          renderRelOrderModal();
+        },
+        {
+          protectedSet,
+          onDelete: async (target) => {
+            if (protectedSet.has(target)) return;
+            const recCount = (dbState.records || []).filter((r) => String(r.relation || "").trim() === target).length;
+            const msg = recCount > 0
+              ? `직접 입력한 '${target}' 관계 그룹을 삭제하시겠습니까?\n(사용 중인 내역 ${recCount}건은 '기타'로 변경됩니다.)`
+              : `직접 입력한 '${target}' 관계 그룹을 목록에서 삭제하시겠습니까?`;
+            if (!confirm(msg)) return;
+            dbState.relation_order = (dbState.relation_order || []).filter((v) => String(v || "").trim() !== target);
+            for (const r of dbState.records || []) {
+              if (String(r.relation || "").trim() === target) r.relation = "기타";
+            }
+            await saveState();
+            renderAll();
+            renderRelOrderModal();
+          },
+        }
+      );
     }
     function renderEvTypeOrderModal() {
       const protectedSet = new Set(DEFAULT_EVENT_TYPES);
