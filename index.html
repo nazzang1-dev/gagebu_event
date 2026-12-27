@@ -1616,7 +1616,7 @@
       const eCell = (ref, s) => `<c r="${ref}" s="${s}"/>`;
       const rowsXml = [];
       rowsXml.push(`<row r="1" ht="28" customHeight="1">${sCell("A1","똑똑! 경조사 비서 · 일괄 업로드 양식",1)}${cols.slice(1).map((c)=>eCell(c+"1",1)).join("")}</row>`);
-      const hdrs = ["구분","사람 이름","관계","행사 유형","상세 행사","금액","날짜","시기메모","메모"];
+      const hdrs = ["구분","사람 이름","관계/그룹","행사 유형","상세 행사","금액","날짜","시기메모","메모"];
       rowsXml.push(`<row r="2" ht="24" customHeight="1">${hdrs.map((h,i)=>sCell(cols[i]+"2",h,2)).join("")}</row>`);
       const samples = [
         ["보낸","홍길동","친구/지인","결혼식","본인 결혼식",100000,"2025-05-10","","대학 동기"],
@@ -1626,7 +1626,10 @@
         const rn = 3 + idx;
         rowsXml.push(`<row r="${rn}" ht="22" customHeight="1">${sCell("A"+rn,sr[0],3)}${sCell("B"+rn,sr[1],3)}${sCell("C"+rn,sr[2],3)}${sCell("D"+rn,sr[3],3)}${sCell("E"+rn,sr[4],3)}${nCell("F"+rn,sr[5],4)}${sCell("G"+rn,sr[6],3)}${sCell("H"+rn,sr[7],3)}${sCell("I"+rn,sr[8],3)}</row>`);
       });
-      const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="9" width="15" customWidth="1"/></cols><sheetData>${rowsXml.join("")}</sheetData><mergeCells count="1"><mergeCell ref="A1:I1"/></mergeCells></worksheet>`;
+      const relListFormula = escXml(`"${DEFAULT_RELATIONS.join(",")}"`);
+      const typeListFormula = escXml(`"${DEFAULT_EVENT_TYPES.join(",")}"`);
+      const dataValidationsXml = `<dataValidations count="2"><dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="0" sqref="C3:C500"><formula1>${relListFormula}</formula1></dataValidation><dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="0" sqref="D3:D500"><formula1>${typeListFormula}</formula1></dataValidation></dataValidations>`;
+      const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="2" width="15" customWidth="1"/><col min="3" max="4" width="18" customWidth="1"/><col min="5" max="9" width="15" customWidth="1"/></cols><sheetData>${rowsXml.join("")}</sheetData><mergeCells count="1"><mergeCell ref="A1:I1"/></mergeCells>${dataValidationsXml}</worksheet>`;
       const entries = [
         ["[Content_Types].xml", te.encode(contentTypes)],
         ["_rels/.rels", te.encode(rootRels)],
