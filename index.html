@@ -769,10 +769,10 @@
   <div id="evtype-order-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-content" style="width:min(420px, 100%);">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:8px;">
-        <h3 style="margin:0; font-size:16px;">⋮⋮ 행사 유형 순서 변경</h3>
+        <h3 style="margin:0; font-size:16px;">⋮⋮ 행사 유형 순서 · 관리</h3>
         <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('evtype-order-modal').classList.add('hidden')">닫기(X)</button>
       </div>
-      <p style="margin:0 0 10px; font-size:12px; color:var(--muted);">항목을 드래그하여 놓거나(▲/▼ 버튼) 순서를 조정하면 드롭다운 목록에 즉시 반영됩니다.</p>
+      <p style="margin:0 0 10px; font-size:12px; color:var(--muted);">항목을 드래그하거나(▲/▼ 버튼) 순서를 조정할 수 있습니다. 기본 6종 외 직접 입력한 항목은 삭제할 수 있습니다.</p>
       <div id="evtype-order-list" style="display:flex; flex-direction:column; gap:6px;"></div>
     </div>
   </div>
@@ -1861,22 +1861,28 @@
         meSel.value = [...meSel.options].some((o) => o.value === prev) ? prev : (list[0] || "결혼식");
       }
     }
-    function renderSharedOrderList(boxId, list, onCommit) {
+    function renderSharedOrderList(boxId, list, onCommit, opts) {
       const box = document.getElementById(boxId);
       if (!box) return;
+      const onDelete = opts && typeof opts.onDelete === "function" ? opts.onDelete : null;
+      const protectedSet = opts && opts.protectedSet instanceof Set ? opts.protectedSet : new Set();
       let dragIdx = -1;
-      box.innerHTML = list.map((name, idx) => `
+      box.innerHTML = list.map((name, idx) => {
+        const canDelete = onDelete && !protectedSet.has(name);
+        return `
         <div class="rel-order-item" draggable="true" data-idx="${idx}" style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; background:var(--surface-soft); border:1px solid var(--border); border-radius:8px; cursor:grab;">
           <span style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:13.5px;">
             <span style="color:var(--muted); user-select:none;">⋮⋮</span>
             <span>${escHtml(name)}</span>
           </span>
-          <span style="display:flex; gap:4px;">
+          <span style="display:flex; gap:4px; align-items:center;">
             <button type="button" class="btn-secondary btn-sm btn-mv-up" data-idx="${idx}" ${idx === 0 ? "disabled" : ""}>▲</button>
             <button type="button" class="btn-secondary btn-sm btn-mv-dn" data-idx="${idx}" ${idx === list.length - 1 ? "disabled" : ""}>▼</button>
+            ${canDelete ? `<button type="button" class="btn-secondary btn-sm btn-item-del" data-idx="${idx}" style="color:var(--red); border-color:rgba(220,38,38,0.28);">삭제</button>` : ""}
           </span>
         </div>
-      `).join("");
+      `;
+      }).join("");
       box.querySelectorAll(".btn-mv-up").forEach((b) => {
         b.addEventListener("click", () => {
           const i = Number(b.dataset.idx);
@@ -1895,6 +1901,15 @@
           onCommit(arr);
         });
       });
+      if (onDelete) {
+        box.querySelectorAll(".btn-item-del").forEach((b) => {
+          b.addEventListener("click", () => {
+            const i = Number(b.dataset.idx);
+            const target = list[i];
+            if (target !== undefined) onDelete(target);
+          });
+        });
+      }
       box.querySelectorAll(".rel-order-item").forEach((el) => {
         el.addEventListener("dragstart", () => { dragIdx = Number(el.dataset.idx); el.style.opacity = "0.5"; });
         el.addEventListener("dragend", () => { el.style.opacity = "1"; });
@@ -1919,12 +1934,40 @@
       });
     }
     function renderEvTypeOrderModal() {
-      renderSharedOrderList("evtype-order-list", getOrderedEventTypes(), async (arr) => {
-        dbState.event_type_order = arr;
-        await saveState();
-        refreshEventTypeOptions();
-        renderEvTypeOrderModal();
-      });
+      const protectedSet = new Set(DEFAULT_EVENT_TYPES);
+      renderSharedOrderList(
+        "evtype-order-list",
+        getOrderedEventTypes(),
+        async (arr) => {
+          dbState.event_type_order = arr;
+          await saveState();
+          refreshEventTypeOptions();
+          renderEvTypeOrderModal();
+        },
+        {
+          protectedSet,
+          onDelete: async (target) => {
+            if (protectedSet.has(target)) return;
+            const recCount = (dbState.records || []).filter((r) => String(r.event_type || "").trim() === target).length;
+            const evCount = (dbState.my_events || []).filter((e) => String(e.event_type || "").trim() === target).length;
+            const totalUse = recCount + evCount;
+            const msg = totalUse > 0
+              ? `직접 입력한 '${target}' 행사 유형을 삭제하시겠습니까?\n(사용 중인 내역·행사 ${totalUse}건은 '기타'로 변경됩니다.)`
+              : `직접 입력한 '${target}' 행사 유형을 목록에서 삭제하시겠습니까?`;
+            if (!confirm(msg)) return;
+            dbState.event_type_order = (dbState.event_type_order || []).filter((v) => String(v || "").trim() !== target);
+            for (const r of dbState.records || []) {
+              if (String(r.event_type || "").trim() === target) r.event_type = "기타";
+            }
+            for (const e of dbState.my_events || []) {
+              if (String(e.event_type || "").trim() === target) e.event_type = "기타";
+            }
+            await saveState();
+            renderAll();
+            renderEvTypeOrderModal();
+          },
+        }
+      );
     }
 
     function renderAll() {
