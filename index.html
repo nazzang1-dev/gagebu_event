@@ -2328,16 +2328,18 @@
               const aIdx = r.findIndex((c) => /금액/.test(c));
               if (pIdx >= 0 && aIdx >= 0) {
                 hdr = i;
+                const evIdx = r.findIndex((c) => /상세|내용/.test(c));
+                const evFallbackIdx = evIdx >= 0 ? evIdx : r.findIndex((c) => /행사/.test(c) && !/유형/.test(c));
                 cmap = {
                   dir: r.findIndex((c) => /구분/.test(c)),
                   person: pIdx,
                   rel: r.findIndex((c) => /관계/.test(c)),
                   type: r.findIndex((c) => /유형/.test(c)),
-                  ev: r.findIndex((c) => /상세|행사|내용/.test(c)),
+                  ev: evFallbackIdx,
                   amt: aIdx,
                   date: r.findIndex((c) => /날짜/.test(c)),
                   period: r.findIndex((c) => /시기/.test(c)),
-                  memo: r.findIndex((c) => /메모|비고/.test(c)),
+                  memo: r.findIndex((c) => /메모|비고/.test(c) && !/시기/.test(c)),
                 };
                 break;
               }
