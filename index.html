@@ -2419,26 +2419,31 @@
     }
     function extractEventsFromGagebuJson(parsed) {
       const st = parsed?.state || parsed || {};
+      const overrides = st.family_event_overrides || {};
       const out = [];
       for (const t of st.transactions || []) {
         const major = String(t.major_category || "").trim();
-        const amt = Math.round(Number(t.amount || 0));
+        const ov = overrides[t.id];
+        const amt = ov && ov.amount != null ? Math.round(Number(ov.amount)) : Math.round(Number(t.amount || 0));
         if (!major.includes("경조") || amt === 0) continue;
-        const memo = String(t.memo || "").trim();
+        const memo = String((ov && ov.memo) ?? t.memo ?? "").trim();
         const minor = String(t.minor_category || "").trim();
+        const evName = String((ov && ov.event_name) ?? (minor || "경조사")).trim();
+        const explicitRel = String((ov && ov.relation) || t.fe_relation || "").trim();
         const isRecv = String(t.type || "").includes("수입");
+        const dt = ov ? (ov.date_unknown ? "" : String(ov.date || "").trim()) : String(t.date || "").trim();
         out.push({
           id: newId("ev"),
           direction: isRecv ? "received" : "sent",
-          person: extractPersonFromLedgerMemo(memo, minor),
-          relation: inferRelationFromText(memo),
-          event_type: inferEventTypeFromText(`${minor} ${memo}`),
-          event_name: minor || "경조사",
+          person: (ov && ov.person ? String(ov.person).trim() : "") || extractPersonFromLedgerMemo(memo, minor),
+          relation: explicitRel || inferRelationFromText(memo),
+          event_type: inferEventTypeFromText(`${minor} ${evName} ${memo}`),
+          event_name: evName,
           gift_kind: "",
           amount: Math.abs(amt),
-          date: String(t.date || "").trim(),
-          date_unknown: !t.date,
-          period_note: "",
+          date: dt,
+          date_unknown: ov ? Boolean(ov.date_unknown) || !dt : !dt,
+          period_note: ov && ov.date_unknown ? String(ov.period_note || "").trim() : "",
           memo,
           thanked: false,
         });
@@ -2453,11 +2458,12 @@
         else if (/축하\s*화환/.test(combined)) giftKind = "축하화환";
         else if (/화환/.test(combined)) giftKind = (/결혼|개업|승진|축/.test(combined) ? "축하화환" : "근조화환");
         if (!giftKind && amt <= 0) continue;
+        const explicitRel = String(r.relation || "").trim();
         out.push({
           id: newId("ev"),
           direction: r.direction === "sent" ? "sent" : "received",
           person: String(r.person || "").trim() || "(이름없음)",
-          relation: inferRelationFromText(combined),
+          relation: explicitRel || inferRelationFromText(combined),
           event_type: inferEventTypeFromText(combined),
           event_name: evName,
           gift_kind: giftKind,
