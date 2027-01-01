@@ -324,7 +324,7 @@
       <div>
         <h1 class="brand-title">
           똑똑! 경조사 비서
-          <span class="badge-edition">단독형 · 무서버 · <span id="app-ver-label">v1.0</span></span>
+          <span class="badge-edition">단독형 · 무서버 · <span id="app-ver-label">v1.1</span></span>
         </h1>
       </div>
     </div>
@@ -845,8 +845,52 @@
     </div>
   </div>
 
+  <!-- 중요 업데이트 안내 팝업 -->
+  <div id="whatsnew-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="중요 업데이트 안내">
+    <div class="modal-content" style="width:min(480px, 94vw);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border);">
+        <h3 style="margin:0; font-size:16px; color:var(--charcoal);">🎉 중요 업데이트 안내 (<span id="whatsnew-ver">v1.1</span>)</h3>
+        <button type="button" id="whatsnew-close-x" class="btn-secondary btn-sm">X</button>
+      </div>
+      <p style="margin:0 0 10px; font-size:13px; color:var(--muted);">똑똑! 경조사 비서가 최신 버전으로 업데이트되었습니다.</p>
+      <ul id="whatsnew-list" style="margin:0 0 14px; padding-left:18px; line-height:1.65; font-size:13px; color:var(--text);"></ul>
+      <div style="display:flex; justify-content:flex-end;">
+        <button type="button" id="whatsnew-ok-btn" class="btn-primary" style="padding:7px 18px;">확인</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const APP_VERSION = "v1.0";
+    const APP_VERSION = "v1.1";
+    const WHATS_NEW_STORAGE_KEY = "ggb_event_last_seen_version";
+    const WHATS_NEW_NOTES = [
+      "<strong>관계 그룹 · 행사 유형 직접 입력 항목 삭제</strong>: 기본 6종을 제외하고 직접 입력으로 추가한 관계 그룹·행사 유형을 <code>⋮⋮ 순서</code> 창에서 삭제할 수 있습니다.",
+      "<strong>엑셀 양식 드롭다운 &amp; 상세 행사/메모 정확 반영</strong>: 전용 엑셀 양식에 관계/그룹·행사 유형·상세 행사 드롭다운이 추가되었고, 일괄 업로드 시 상세 행사/메모가 정확히 입력됩니다.",
+      "<strong>내맘대로 똑똑! 가계부 JSON 관계 연동</strong>: 가계부 Pro 경조사통계에서 지정한 관계/그룹이 경조사 비서 가져오기 시 그대로 유지됩니다.",
+      "<strong>내 행사 방명록 정산 · 미답례 팝업 강화</strong>: 내 행사 수정·삭제, 보낸 내역 선택 답례완료(중복 방지), 홈 화면 미답례 상세 팝업을 지원합니다.",
+      "<strong>사용가이드 · 데이터 초기화 경고 · 모바일 표 개선</strong>: 시작 전 알아두기 안내, 데이터 초기화 주의사항, 비밀번호 리셋 및 장부 <code>수정</code>·<code>삭제</code> 버튼 가시성을 개선했습니다.",
+    ];
+    function showWhatsNewIfUpdated() {
+      if (document.body.classList.contains("app-locked")) return;
+      try {
+        if (localStorage.getItem(WHATS_NEW_STORAGE_KEY) === APP_VERSION) return;
+      } catch {}
+      const modal = document.getElementById("whatsnew-modal");
+      const verEl = document.getElementById("whatsnew-ver");
+      const listEl = document.getElementById("whatsnew-list");
+      if (!modal || !listEl) return;
+      if (verEl) verEl.textContent = APP_VERSION;
+      listEl.innerHTML = WHATS_NEW_NOTES.map((item) => `<li>${item}</li>`).join("");
+      const closeModal = () => {
+        try { localStorage.setItem(WHATS_NEW_STORAGE_KEY, APP_VERSION); } catch {}
+        modal.classList.add("hidden");
+      };
+      const okBtn = document.getElementById("whatsnew-ok-btn");
+      const xBtn = document.getElementById("whatsnew-close-x");
+      if (okBtn) okBtn.onclick = closeModal;
+      if (xBtn) xBtn.onclick = closeModal;
+      modal.classList.remove("hidden");
+    }
     const DB_NAME = "ggb_event_assistant_db";
     const STORE_NAME = "state";
     const FALLBACK_KEY = "ggb_event_assistant_fallback_v1";
@@ -2550,7 +2594,7 @@
         const pw = document.getElementById("lock-unlock-input").value;
         const stored = getStoredLockHash();
         const [salt, exp] = stored.split(":");
-        if ((await sha256Hex(`${salt}:${pw}`)) === exp) setAppLocked(false);
+        if ((await sha256Hex(`${salt}:${pw}`)) === exp) { setAppLocked(false); showWhatsNewIfUpdated(); }
         else document.getElementById("lock-unlock-msg").textContent = "비밀번호가 올바르지 않습니다.";
       });
       document.getElementById("pw-settings-form").addEventListener("submit", async (e) => {
@@ -2600,6 +2644,7 @@
       setupEvents();
       updateLockUiStatus();
       renderAll();
+      showWhatsNewIfUpdated();
 
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
         let _deferredInstallPrompt = null;
